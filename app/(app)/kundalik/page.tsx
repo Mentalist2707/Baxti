@@ -28,7 +28,7 @@ export default async function Kundalik({ searchParams }: { searchParams: Promise
   return (
     <main className="wrap">
       <Header title="Kundalik" sub={niceDate(day)} />
-      <Seg active="kundalik" items={[{ key: "odatlar", label: "Odatlar", href: "/osish" }, { key: "maqsadlar", label: "Maqsadlar", href: "/maqsadlar" }, { key: "kundalik", label: "Kundalik", href: "/kundalik" }]} />
+      <Seg active="kundalik" items={[{ key: "odatlar", label: "Odatlar", href: "/osish" }, { key: "maqsadlar", label: "Maqsad", href: "/maqsadlar" }, { key: "kundalik", label: "Kundalik", href: "/kundalik" }, { key: "zikr", label: "Zikr", href: "/zikr" }]} />
 
       <form action={saveJournal} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <input type="hidden" name="day" value={day} />

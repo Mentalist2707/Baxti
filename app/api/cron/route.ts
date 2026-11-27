@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { esc, openAppButton, tg } from "@/lib/telegram";
+import { appUrl, esc, openAppButton, tg } from "@/lib/telegram";
 import { DAILY_N } from "@/lib/rus";
 import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
 
@@ -20,10 +20,11 @@ export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ ok: false }, { status: 401 });
   const sent = await sendDueReminders();
   const weekly = await maybeWeekly();
+  const zikr = await zikrNotices().catch((e) => { console.error("zikr", e); return 0; });
   const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly, rus });
+  return NextResponse.json({ ok: true, sent, weekly, rus, zikr });
 }
 export const POST = GET;
 
@@ -141,6 +142,37 @@ async function rusNotices() {
         chat_id: u.user_id,
         text: "🇷🇺 Bugungi 10 ta rus soʻzi hali bajarilmadi. 2–3 daqiqa vaqt ketadi 💪",
         reply_markup: { inline_keyboard: [[openAppButton("Boshlash")]] },
+      }).catch(() => {});
+      n++;
+    }
+  }
+  return n;
+}
+
+/** Zikr: foydalanuvchi tanlagan vaqtlarda (standart 07:00, 13:00, 21:00) eslatadi — vaqtdan keyingi 30 daqiqa ichida bir marta */
+async function zikrNotices() {
+  const t = todayStr();
+  const now = hm(new Date());
+  const toMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+  const users = await sql<{ id: string; zikr_times: string[]; total: number; done: number }>`
+    SELECT u.id, u.zikr_times, COUNT(z.id)::int AS total, COUNT(z.id) FILTER (WHERE COALESCE(l.count,0) >= z.target)::int AS done
+    FROM users u JOIN zikrs z ON z.user_id = u.id LEFT JOIN zikr_logs l ON l.zikr_id = z.id AND l.day = ${t}
+    GROUP BY u.id, u.zikr_times`;
+  const LABEL = ["🌅 Ertalabki zikr vaqti", "☀️ Obeddagi zikr vaqti", "🌙 Kechki zikr vaqti"];
+  let n = 0;
+  for (const u of users) {
+    for (let i = 0; i < (u.zikr_times || []).length; i++) {
+      const tm = u.zikr_times[i];
+      const diff = toMin(now) - toMin(tm);
+      if (diff < 0 || diff > 30) continue;
+      const c = await sql`INSERT INTO app_state (key, value) VALUES (${`zikr:${u.id}:${t}:${tm}`}, '1') ON CONFLICT DO NOTHING RETURNING key`;
+      if (!c.length) continue;
+      const prog = u.done >= u.total ? "Bugungi barcha zikrlar bajarilgan ✓ — yana qoʻshsangiz, savobi ziyoda." : `Bugun: ${u.done}/${u.total} zikr bajarildi.`;
+      await tg("sendMessage", {
+        chat_id: u.id,
+        parse_mode: "HTML",
+        text: `<b>${LABEL[i] ?? "📿 Zikr vaqti"}</b>\n\nسُبْحَانَ اللّٰهِ وَبِحَمْدِهِ\n<i>Subhanallohi va bihamdihi</i>\n\n${prog}`,
+        reply_markup: { inline_keyboard: [[{ text: "📿 Tasbehni ochish", web_app: { url: appUrl() + "/zikr" } }]] },
       }).catch(() => {});
       n++;
     }

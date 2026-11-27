@@ -17,7 +17,7 @@ export default async function Maqsadlar() {
   return (
     <main className="wrap">
       <Header title="Maqsadlar" sub={`${goals.length} ta maqsad`} />
-      <Seg active="maqsadlar" items={[{ key: "odatlar", label: "Odatlar", href: "/osish" }, { key: "maqsadlar", label: "Maqsadlar", href: "/maqsadlar" }, { key: "kundalik", label: "Kundalik", href: "/kundalik" }]} />
+      <Seg active="maqsadlar" items={[{ key: "odatlar", label: "Odatlar", href: "/osish" }, { key: "maqsadlar", label: "Maqsad", href: "/maqsadlar" }, { key: "kundalik", label: "Kundalik", href: "/kundalik" }, { key: "zikr", label: "Zikr", href: "/zikr" }]} />
 
       {goals.map((g) => {
         const st = steps.filter((s) => s.goal_id === g.id);

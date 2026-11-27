@@ -258,3 +258,41 @@ export async function deleteWord(fd: FormData) {
   await sql`DELETE FROM words WHERE id = ${id(fd)} AND user_id = ${uid}`;
   revalidatePath("/rus");
 }
+
+/* ---------- Zikr ---------- */
+export async function setZikrCount(zikrId: string, count: number) {
+  const uid = await requireUser();
+  const c = Math.max(0, Math.min(100000, Math.round(Number(count) || 0)));
+  await sql`INSERT INTO zikr_logs (zikr_id, day, count)
+    SELECT id, ${todayStr()}, ${c} FROM zikrs WHERE id = ${zikrId} AND user_id = ${uid}
+    ON CONFLICT (zikr_id, day) DO UPDATE SET count = EXCLUDED.count`;
+}
+export async function addZikr(fd: FormData) {
+  const uid = await requireUser();
+  const tr = s(fd, "tr");
+  if (!tr) return;
+  await sql`INSERT INTO zikrs (user_id, ar, tr, uz, target, position)
+    SELECT ${uid}, ${opt(fd, "ar")}, ${tr}, ${opt(fd, "uz")}, ${num(fd, "target") || 33}, COALESCE(MAX(position), 0) + 1 FROM zikrs WHERE user_id = ${uid}`;
+  revalidatePath("/zikr");
+}
+export async function updateZikrTarget(fd: FormData) {
+  const uid = await requireUser();
+  await sql`UPDATE zikrs SET target = ${num(fd, "target") || 33} WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/zikr");
+}
+export async function deleteZikr(fd: FormData) {
+  const uid = await requireUser();
+  await sql`DELETE FROM zikrs WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/zikr");
+}
+export async function saveZikrDaily(fd: FormData) {
+  const uid = await requireUser();
+  await sql`UPDATE users SET zikr_daily = ${Math.min(10000, num(fd, "need"))} WHERE id = ${uid}`;
+  revalidatePath("/zikr");
+}
+export async function saveZikrTimes(fd: FormData) {
+  const uid = await requireUser();
+  const times = ["t1", "t2", "t3"].map((k) => s(fd, k)).filter((x) => /^\d{2}:\d{2}$/.test(x));
+  await sql`UPDATE users SET zikr_times = ${times}::text[] WHERE id = ${uid}`;
+  revalidatePath("/zikr");
+}

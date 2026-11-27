@@ -23,8 +23,8 @@ export default async function Osish() {
 
   return (
     <main className="wrap">
-      <Header title="Oʻsish" sub="Odatlar · Maqsadlar · Kundalik" />
-      <Seg active="odatlar" items={[{ key: "odatlar", label: "Odatlar", href: "/osish" }, { key: "maqsadlar", label: "Maqsadlar", href: "/maqsadlar" }, { key: "kundalik", label: "Kundalik", href: "/kundalik" }]} />
+      <Header title="Oʻsish" sub="Odatlar · Maqsad · Kundalik · Zikr" />
+      <Seg active="odatlar" items={[{ key: "odatlar", label: "Odatlar", href: "/osish" }, { key: "maqsadlar", label: "Maqsad", href: "/maqsadlar" }, { key: "kundalik", label: "Kundalik", href: "/kundalik" }, { key: "zikr", label: "Zikr", href: "/zikr" }]} />
 
       {habits.length > 0 && (
         <div className="row white" style={{ borderRadius: 22, padding: "14px 16px", gap: 14 }}>

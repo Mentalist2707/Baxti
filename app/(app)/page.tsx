@@ -14,6 +14,7 @@ export default async function Bugun() {
   if (!uid) return null;
   const t = todayStr();
   const [rus] = await sql<{ n: number; passed: boolean | null }>`SELECT COUNT(*) FILTER (WHERE introduced IS NOT NULL AND next_review <= ${t})::int AS n, (SELECT passed FROM rus_daily WHERE user_id = ${uid} AND day = ${t}) AS passed FROM words WHERE user_id = ${uid}`;
+  const [zk] = await sql<{ total: number; done: number }>`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE COALESCE(l.count,0) >= z.target)::int AS done FROM zikrs z LEFT JOIN zikr_logs l ON l.zikr_id = z.id AND l.day = ${t} WHERE z.user_id = ${uid}`;
   const [tasks, habits, logs, rem, journal, overdue] = await Promise.all([
     sql<Task>`SELECT id, title, bolim, to_char(due_time, 'HH24:MI') AS due_time, done FROM tasks WHERE user_id = ${uid} AND due_date = ${t} ORDER BY done, due_time NULLS LAST, id`,
     sql<{ id: number; name: string; icon: string }>`SELECT id, name, icon FROM habits WHERE user_id = ${uid} AND NOT archived ORDER BY id`,
@@ -92,6 +93,15 @@ export default async function Bugun() {
           <span style={{ fontSize: 20, fontWeight: 800 }}>{hm(next.remind_at)}</span>
         </Link>
       )}
+
+      <Link href="/zikr" className="glass card row" style={{ padding: "12px 14px", borderRadius: 20 }}>
+        <span style={{ width: 40, height: 40, borderRadius: 13, background: "#fff", color: "#7E22CE", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="moon" size={20} sw={2.2} /></span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 15, fontWeight: 700 }}>Zikr</div>
+          <div className="small mu">{zk.total ? `Bugun ${zk.done}/${zk.total} bajarildi` : "Tasbeh va kunlik zikrlar"}</div>
+        </div>
+        <span style={{ fontWeight: 800 }}>→</span>
+      </Link>
 
       <Link href="/rus" className="glass card row" style={{ padding: "12px 14px", borderRadius: 20 }}>
         <span style={{ width: 40, height: 40, borderRadius: 13, background: "#fff", color: "#7E22CE", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="lang" size={20} sw={2.2} /></span>
