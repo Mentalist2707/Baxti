@@ -4,6 +4,7 @@ import { upsertUser } from "@/lib/auth";
 import { appUrl, esc, openAppButton, tg } from "@/lib/telegram";
 import { todayStr } from "@/lib/time";
 import { addWords, DAILY_N, parseWordLines, stockLeft } from "@/lib/rus";
+import { addTxRow, dayTotal, parseExpense } from "@/lib/money";
 import { bmi, bmiLabel, parseHealth, saveHeight, saveSleep, saveWeight } from "@/lib/health";
 
 type Update = {
@@ -58,6 +59,18 @@ async function onMessage(m: { chat: { id: number }; from: { id: number; first_na
     await tg("sendMessage", { chat_id: m.chat.id, text: reply, reply_markup: { inline_keyboard: [[{ text: "📊 Sogʻliq", web_app: { url: appUrl() + "/soglik" } }]] } });
     return;
   }
+  const ex = parseExpense(text);
+  if (ex) {
+    const txId = await addTxRow(m.from.id, ex.kind, ex.amount, ex.label);
+    const { total } = await dayTotal(m.from.id, todayStr());
+    const f = (n: number) => n.toLocaleString("ru-RU").replace(/\u00a0|,/g, " ");
+    await tg("sendMessage", {
+      chat_id: m.chat.id,
+      text: ex.kind === "in" ? `💰 Kirim saqlandi: ${ex.label} — ${f(ex.amount)} soʻm` : `💸 ${ex.label} — ${f(ex.amount)} soʻm saqlandi\nBugun jami xarajat: ${f(total)} soʻm`,
+      reply_markup: { inline_keyboard: [[{ text: "↩ Bekor qilish", callback_data: `txdel:${txId}` }, { text: "📊 Hamyon", web_app: { url: appUrl() + "/hamyon" } }]] },
+    });
+    return;
+  }
   const pairs = parseWordLines(text);
   const lines = text.split(/\r?\n/).filter((l) => l.trim()).length;
   if (pairs.length && pairs.length >= Math.ceil(lines / 2)) {
@@ -89,6 +102,9 @@ async function onCallback(q: NonNullable<Update["callback_query"]>) {
   } else if (kind === "rsnooze") {
     await sql`UPDATE reminders SET remind_at = now() + interval '10 minutes', active = true WHERE id = ${id} AND user_id = ${uid}`;
     answer = "10 daqiqadan keyin yana eslataman ⏰";
+  } else if (kind === "txdel") {
+    await sql`DELETE FROM transactions WHERE id = ${id} AND user_id = ${uid}`;
+    answer = "Bekor qilindi ↩";
   } else if (kind === "sleep") {
     await saveSleep(uid, id);
     answer = `😴 ${id} soat — saqlandi`;

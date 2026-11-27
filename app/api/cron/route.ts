@@ -4,6 +4,7 @@ import { appUrl, esc, openAppButton, tg } from "@/lib/telegram";
 import { DAILY_N } from "@/lib/rus";
 import { monthBounds, monthStats } from "@/lib/health";
 import { NAMES, prayerTimes } from "@/lib/prayer";
+import { dayTotal, monthCats } from "@/lib/money";
 import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -24,11 +25,12 @@ export async function GET(req: Request) {
   const weekly = await maybeWeekly();
   const zikr = await zikrNotices().catch((e) => { console.error("zikr", e); return 0; });
   const health = await healthNotices().catch((e) => { console.error("health", e); return 0; });
+  const pul = await moneyNotices().catch((e) => { console.error("pul", e); return 0; });
   const namoz = await prayerNotices().catch((e) => { console.error("namoz", e); return 0; });
   const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz });
+  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul });
 }
 export const POST = GET;
 
@@ -278,6 +280,55 @@ async function prayerNotices() {
         parse_mode: "HTML",
         text: `🕌 <b>Bugun Juma muborak!</b>\n\nJuma namozi peshin vaqtida — <b>${times.peshin}</b> (${esc(u.prayer_region)}).\n\n• Gʻusl qilish, toza kiyim, xushboʻy\n• Masjidga ertaroq borish\n• Kahf surasini oʻqish\n• Salovotni koʻpaytirish: <i>Allohumma solli ala Muhammad</i>`,
         reply_markup: { inline_keyboard: [[{ text: "📿 Salovot aytish", web_app: { url: appUrl() + "/zikr" } }]] },
+      }).catch(() => {});
+      n++;
+    }
+  }
+  return n;
+}
+
+/** Pul: har kuni 21:30 da kunlik xarajatlar; har oyning 1-kuni 09:30 da oylik hisobot (oldingi oy bilan solishtirib) */
+async function moneyNotices() {
+  const t = todayStr();
+  const nm = toMin(hm(new Date()));
+  const users = await sql<{ id: string }>`SELECT id FROM users`;
+  const f = (n: number) => som(n);
+  let n = 0;
+  for (const u of users) {
+    if (nm >= toMin("21:30") && nm <= toMin("22:00") && (await claim(`pulday:${u.id}:${t}`))) {
+      const { rows, total } = await dayTotal(u.id, t);
+      const anyTx = await sql`SELECT 1 FROM transactions WHERE user_id = ${u.id} LIMIT 1`;
+      if (!anyTx.length && !rows.length) continue;
+      const lines = rows.map((r) => `• ${esc(r.bolim || r.note || "Xarajat")} — ${f(Number(r.amount))}`).join("\n");
+      await tg("sendMessage", {
+        chat_id: u.id,
+        parse_mode: "HTML",
+        text: rows.length
+          ? `💸 <b>Bugungi xarajatlar</b>\n\n${lines}\n\nJami: <b>${f(total)} soʻm</b>\n\nYozilmagani boʻlsa, shu yerga yozing: <code>taksi 15000</code>`
+          : `💸 Bugun xarajat yozilmadi. Boʻlgan boʻlsa, shu yerga yozing:\n<code>tushlik 35000</code>\n<code>taksi 15 ming</code>`,
+        reply_markup: { inline_keyboard: [[{ text: "📊 Hamyon", web_app: { url: appUrl() + "/hamyon" } }]] },
+      }).catch(() => {});
+      n++;
+    }
+    if (t.endsWith("-01") && nm >= toMin("09:30") && nm <= toMin("10:00") && (await claim(`pulmonth:${u.id}:${t}`))) {
+      const [c0, c1] = monthBounds(t, 1), [p0, p1] = monthBounds(t, 2);
+      const cur = await monthCats(u.id, c0, c1), prev = await monthCats(u.id, p0, p1);
+      if (!cur.length) continue;
+      const total = cur.reduce((a, c) => a + Number(c.total), 0);
+      const ptotal = prev.reduce((a, c) => a + Number(c.total), 0);
+      const pm = new Map(prev.map((c) => [c.bolim, Number(c.total)]));
+      const [inc] = await sql<{ s: string }>`SELECT COALESCE(SUM(amount),0) AS s FROM transactions WHERE user_id = ${u.id} AND kind = 'in' AND day >= ${c0} AND day < ${c1}`;
+      const lines = cur.slice(0, 12).map((c) => {
+        const v = Number(c.total), p = pm.get(c.bolim);
+        const d = p ? Math.round(((v - p) / p) * 100) : null;
+        return `• ${esc(c.bolim)} — <b>${f(v)}</b> (${Math.round((v / total) * 100)}%)${d != null ? ` ${d >= 0 ? "▲" : "▼"}${Math.abs(d)}%` : ""}`;
+      }).join("\n");
+      const dim = new Date(Date.UTC(Number(c0.slice(0, 4)), Number(c0.slice(5, 7)), 0)).getUTCDate();
+      await tg("sendMessage", {
+        chat_id: u.id,
+        parse_mode: "HTML",
+        text: `📊 <b>Oylik xarajat hisoboti</b>\n\nJami chiqim: <b>${f(total)} soʻm</b>${ptotal ? ` (oldingi oy ${f(ptotal)}, ${total >= ptotal ? "▲" : "▼"}${Math.abs(Math.round(((total - ptotal) / ptotal) * 100))}%)` : ""}\nKirim: <b>${f(Number(inc.s))} soʻm</b>\nKuniga oʻrtacha: <b>${f(total / dim)} soʻm</b>\n\n<b>Nimaga ketdi:</b>\n${lines}`,
+        reply_markup: { inline_keyboard: [[{ text: "📊 Batafsil", web_app: { url: appUrl() + "/hamyon?m=" + c0.slice(0, 7) } }]] },
       }).catch(() => {});
       n++;
     }
