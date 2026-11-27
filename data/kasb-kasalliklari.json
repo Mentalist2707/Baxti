@@ -1,0 +1,1202 @@
+[
+{
+"q": "Pnevmokonioz I bosqichi, surunkali bronxit, nafas yetishmovchiligi I–II darajasi aniqlangan sement zavodining ishchisiga mehnat layoqati masalasi bo'yicha qaysi ekspert xulosani berasiz?",
+"o": [
+"Mehnat layoqati cheklangan va chang, gaz, noqulay meteoomillar va og'ir jismoniy zo'riqishlar sharoitida ishlashi mumkin emas",
+"mehnatga layoqatsiz",
+"nogironlikka chiqarish kerak",
+"vrachning dinamik nazoratida o'z ishini davom ettirishi mumkin"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi kasbdagi ishlovchi xodimda mahalliy vibratsiyaning ta'siri kuzatiladi?",
+"o": [
+"traktor haydovchi",
+"ekskovator mashinisti",
+"elektrovoz haydovchisi",
+"parchinlovchi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Qo'rg'oshindan zaharlanishni davolashda eng samarali dori vositalarini aniqlang:",
+"o": [
+"glyukoza",
+"askorbin kislotasi",
+"V guruhidagi vitaminlar",
+"kompleksonlar"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Fosfororganik pestitsidlardan o'tkir zaharlanishda antidot vosita sifatida qaysi guruhdagi dorilar qo'llaniladi?",
+"o": [
+"kompleksonlar",
+"xolinolitiklar",
+"bronxolitiklar",
+"xolinomimetiklar"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Shovqinni ishlovchining organizmiga ta'sirini oshiruvchi omilni ko'rsating:",
+"o": [
+"noqulay meteosharoitlar",
+"majburiy ish holati",
+"toksik moddalar",
+"vibratsiya"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Xlororganik pestitsidlar organizmga og'iz orqali kirganida o'tkir zaharlanishda eng avvalo qaysi sindrom kuzatiladi?",
+"o": [
+"o'tkir gastrit",
+"anemiya",
+"allergik dermatit",
+"o'tkir rinofaringit, bronxit"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Letal dozasi 50 mg/kg gacha bo'lgan pestitsidlar qaysi guruhga kiradi?",
+"o": [
+"o'ta xavfli",
+"o'rta xavfli",
+"yuqori xavfli",
+"kam xavfli"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Silikozni ko'proq qaysi kasallik bilan differensial diagnoz o'tkazish kerak?",
+"o": [
+"bronxial astma",
+"pnevmoniya",
+"o'pka sili",
+"surunkali bronxit"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Mahalliy vibratsiya ta'sirida rivojlanadigan vibratsiya kasalligining III darajasiga xos bo'lgan klinik sindromlarni ko'rsating:",
+"o": [
+"ensefalopolinevropatiya sindromi",
+"polinevropatiya sindromi tarqalgan akroangiospazmlar bilan",
+"qo'llarning sensomotor polinevropatiyasi",
+"ko'rsatilganlarning barchasi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Silikozning klinik-funksional belgilarini ko'rsating:",
+"o": [
+"nafas yetishmovchiligi belgilari",
+"o'pka absessi belgilari",
+"bronxial astmaning belgilari",
+"ekssudativ plevritning belgilari"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Pestitsidlar ta'sirida ishlovchilarning profilaktik tibbiy ko'riklarini sifatli o'tkazish pestitsidlardan zaharlanishning oldini olishdagi qaysi chora-tadbirlarga kiradi?",
+"o": [
+"ijtimoiy chora-tadbirlar",
+"tibbiy-profilaktik chora-tadbirlar",
+"sanitar-gigienik chora-tadbirlar",
+"texnik-texnologik chora-tadbirlar"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Past chastotali mahalliy vibratsiyaning parametrlarini ko'rsating:",
+"o": [
+"8–16 Gs",
+"ko'rsatilganlarning barchasi",
+"125 Gs va undan ortiq",
+"32–64 Gs"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Simob ta'sirida ishlashga monelik qilmaydigan kasallikni aniqlang:",
+"o": [
+"gipertoniya kasalligining I bosqichi",
+"stomatit va gingivit",
+"vegetativ disfunksiya",
+"shizofreniya"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Ishlab chiqarishda metall aerozollari hosil bo'lishiga ko'ra qaysi guruhga kiradi?",
+"o": [
+"kondensatsiya aerozollariga",
+"dezintegratsiya aerozollariga",
+"uniga ham, bunisiga ham kiradi",
+"unisiga ham, bunisiga ham kirmaydi"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Vibratsiya sezgisini aniqlovchi tekshirish usulini ko'rsating:",
+"o": [
+"pnevmotaxometriya",
+"pallesteziometriya",
+"algezimetriya",
+"pikfloumetriya"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Sensibilizatsiyalovchi ta'sirli moddalarni ko'rsating:",
+"o": [
+"xlororganik pestitsidlar",
+"ko'rsatilganlarning barchasi",
+"medikamentlar",
+"polimerlar"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Tibbiyot xodimlarining sog'lig'iga xavf soluvchi kasbiy omillarni ko'rsating:",
+"o": [
+"ko'rsatilganlarning barchasi",
+"kimyoviy omillar",
+"fizik omillar",
+"biologik omillar"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Xlororganik pestitsidlar og'iz orqali organizmga tushganda kuzatilmaydigan belgilarni ko'rsating:",
+"o": [
+"ich ketishi",
+"ko'ngil aynashi, qusish",
+"qorinda og'riq",
+"gipersalivatsiya"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Marganetsdan surunkali zaharlanishning boshlang'ich darajasidagi asosiy shikoyatlarni ko'rsating:",
+"o": [
+"bosh og'rig'i",
+"qo'l, oyoqlardagi uvishish, oqarish",
+"qo'l, oyoqlardagi og'riq va behollik",
+"jizzakilik"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Asosiy kasbiy zararli omili vibratsiya bo'lgan ish turiga kirmaydigan ishlarni ko'rsating:",
+"o": [
+"tog'-kon ishlari",
+"metallni qayta ishlash ishlari",
+"elektropayvandlash ishlari",
+"mexanik yig'ish ishlari"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Zararli omillar ta'siridagi ishni to'xtatish, malaka va oylik maosh kamaymagan holda boshqa ishga ratsional joylashtirish qaysi holatlarda tavsiya etilishi mumkin?",
+"o": [
+"kasb kasalliklarining o'rta shakllarida",
+"kasbiy zaharlanishlarning asoratlarida",
+"ko'rsatilganlarning barchasi",
+"kasb kasalliklarining boshlang'ich va yengil shakllarida"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Agar bemorda 7 yillik ish stajidan keyin silikozning I bosqichi rivojlangan bo'lsa, mehnat layoqati bo'yicha qaysi ekspert xulosani berasiz?",
+"o": [
+"nogironlikka chiqarish kerak",
+"o'z ishini davom ettirishi mumkin",
+"dinamik nazorat ostida ishlashi mumkin",
+"changning ta'siri bo'lmagan boshqa ishga o'tishi kerak"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Yog'li follikulalar ko'pincha kimda rivojlanadi?",
+"o": [
+"chaqaloqlarda",
+"erkak va ayollarda bir xil",
+"erkaklarda",
+"ayollarda"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Pnevmokonioz ko'proq rivojlanishi mumkin bo'lgan kasbni ko'rsating:",
+"o": [
+"bo'yoqchi",
+"to'quvchi",
+"parmalovchi",
+"chilangar"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Kasbiy bronxial astmada eliminatsiya simptomi deganda nimani tushunasiz?",
+"o": [
+"noqulay ob-havo sharoitlarida bo'g'ilish xurujlarining kuzatilishi",
+"bo'g'ilish xurujlarining ish joyida kuzatilishi",
+"bo'g'ilish xurujlarining tunda kuzatilishi",
+"ishdan tashqari joylarda bo'g'ilish xurujlarining kuzatilmasligi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Kasb kasalliklarini tasdiqlashni nazorat qilish kimga yuklatilgan?",
+"o": [
+"korxonalar ma'muriyatiga",
+"O'zR kasaba uyushmalari kengashiga",
+"O'zR Sog'liqni saqlash vazirligiga",
+"hududiy sog'liqni saqlash muassasalariga"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Vibratsiya kasalligini davolashda qo'llanilmaydigan dorilarni ko'rsating:",
+"o": [
+"kompleksonlar",
+"fizioterapiya",
+"qon tomirlarni kengaytiruvchilar",
+"B guruh vitaminlari"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Vibratsiya kasalligining erta belgilarini ko'rsating:",
+"o": [
+"qonning elektrolit tarkibining o'zgarishi",
+"vibratsiya sezgisining o'zgarishi",
+"kaftlarning suyaklaridagi o'zgarishlar",
+"qo'l-oyoqlar mushaklarining atrofiyasi"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi jarayonlar pnevmokonioz fonida kuzatiladigan tuberkulyoz o'zgarishlarga kiradi?",
+"o": [
+"proliferativ",
+"ekssudativ",
+"unisi ham, bunisi ham emas",
+"unisi ham, bunisi ham"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Insektitsidlar qaysi maqsadda ishlatiladi?",
+"o": [
+"zararli hashoratlarni yo'qotish uchun",
+"kemiruvchilarni yo'qotish uchun",
+"bakteriyalarni yo'qotish uchun",
+"begona o'tlarni yo'qotish uchun"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Kasbiy neyrosensor karlikning differensial diagnostik belgilariga kirmaydigan belgini ko'rsating:",
+"o": [
+"eshitishning bir tomonlama pasayishi",
+"4000 Gs chastotada eshitish bo'sag'asining erta oshishi",
+"asta-sekinlik bilan rivojlanishi",
+"eshitishning ikki tomonlama pasayishi"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Xlororganik pestitsidlardan o'tkir zaharlanishni davolash choralariga kirmaydigan muolajani ko'rsating:",
+"o": [
+"glyukoza va askorbin kislotasini tomir ichiga yuborish, tinchlantiruvchi terapiya o'tkazish",
+"kompleksonlarni tomir ichiga yuborish",
+"bemorni zararlangan joydan olib chiqish, terini 2 foizli sodali eritma bilan yuvish",
+"burunga efedrin eritmasidan tomizish, kislorod berish"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Davriy tibbiy ko'riklarning maqsadini ko'rsating:",
+"o": [
+"zararli omillar ta'sirida ishlashga monelik qiluvchi umumiy kasalliklarni aniqlash",
+"kasbiy zararli va noxush omillar ta'sirida ishlovchilarning sog'lig'ini dinamik nazorat qilish",
+"kasb kasalliklarini boshlang'ich shakllarida barvaqt aniqlash va oldini olish",
+"ko'rsatilganlarning barchasi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Silikozning rivojlanishiga sabab bo'luvchi changni ko'rsating:",
+"o": [
+"paxta changi",
+"kvars changi (ozod kremniy dioksidini saqlovchi)",
+"yog'och changi",
+"jun changi"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Asbest changi ta'sirida ishlovchilar orasida terining zararlanish shaklini ko'rsating:",
+"o": [
+"dermatit",
+"asbest so'gallari",
+"papillomalar",
+"ekzema"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Pnevmokoniozlarni ko'pincha qaysi kasalliklar bilan farqlash kerak?",
+"o": [
+"yoyilgan fibrozli alveolit",
+"o'pka tuberkulyozi",
+"o'pka sarkoidozi",
+"ko'rsatilganlarning barchasi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi kasallikda kasbiy kasallik varaqasini qo'llash mumkin?",
+"o": [
+"silikozda",
+"kasbiy karlikda",
+"vibratsiya kasalligida",
+"kasbiy bronxial astmada"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Issiq urishining surunkali shaklining asosiy klinik sindromlariga kiradigan o'zgarishlarni ko'rsating:",
+"o": [
+"yurak-qon tomirlarining zararlanishi",
+"ko'rsatilganlarning barchasi",
+"me'da-ichak tizimining zararlanishi",
+"nevrasteniya, anemiya"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Karbokoniozlar kechishi bo'yicha qanday farqlanadi?",
+"o": [
+"regressiv kechishi bilan",
+"farqlanmaydi",
+"asta-sekin avj olishi bilan",
+"tez avj olishi bilan"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Sun'iy polimerlarga kirmaydigan moddalarni aniqlang:",
+"o": [
+"kauchuk",
+"plastmassa",
+"metallarning eruvchan birikmalari",
+"sun'iy tolalar"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Kasb kasalliklari guruhiga kiruvchi kasalliklarni ko'rsating:",
+"o": [
+"sanoat korxonalari yaqinida yashovchi shaxslar orasida rivojlanadigan kasalliklar",
+"ish joyidagi noxush omillar ta'siridan rivojlangan kasalliklar",
+"O'zR Sog'liqni saqlash vazirligi va Vazirlar Mahkamasi tomonidan tasdiqlangan kasb kasalliklari ro'yxatiga kiritilgan kasalliklar",
+"zararli omillar ta'sirida ishlovchi shaxslar orasida rivojlanadigan kasalliklar"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Plastmassaning tarkibiga kirmaydigan birikmalarni ko'rsating:",
+"o": [
+"plastifikatorlar",
+"qotiruvchilar",
+"qatron (smola)",
+"qo'rg'oshin birikmalari"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Antrakosilikozga xos bo'lgan rentgenomorfologik shakllarni ko'rsating:",
+"o": [
+"tugunli",
+"interstitsial",
+"ko'rsatilganlarning barchasi",
+"tugunchali"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Xlororganik pestitsidlar organizmga nafas yo'llari orqali kirganida o'tkir zaharlanishda eng avvalo qaysi sindrom kuzatiladi?",
+"o": [
+"rinofaringit, o'tkir bronxit",
+"o'tkir gastroenterit",
+"anemiya, o'tkir bronxit",
+"allergik dermatit"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Silikozga xos bo'lgan spetsifik asoratni ko'rsating:",
+"o": [
+"bronxoektazlar",
+"pnevmoniya",
+"o'pka sili",
+"bronxial astma"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Fosfororganik pestitsidlardan o'tkir zaharlanishda ko'zda qaysi o'zgarish kuzatilmaydi?",
+"o": [
+"midriaz",
+"mioz",
+"akkomodatsiyaning buzilishi",
+"ko'z yoshlanishi"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Obligat qo'zg'atuvchilarni ko'rsating:",
+"o": [
+"organik kislotalar",
+"ishqorlar",
+"og'ir va ishqorli metallarning tuzlari",
+"ko'rsatilganlarning barchasi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Pnevmokoniozlarning spetsifik asoratlariga qaysi kasallik kiradi?",
+"o": [
+"o'pka absessi",
+"revmatoid artrit",
+"bullyoz emfizema",
+"spontan pnevmotoraks"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Ko'rsatilgan sindromlarning qaysi biri mahalliy vibratsiya ta'siridan rivojlangan vibratsiya kasalligining klinik belgilarini belgilab beradi?",
+"o": [
+"tirsak bo'g'imining artriti",
+"vestibulyar sindrom",
+"ensefalopatiya",
+"angiodistoniya sindromi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi kasallik kasbiy deb tan olinishi mumkin bo'lgan umumiy kasalliklarga kirmaydi?",
+"o": [
+"dermatit",
+"bronxial astma",
+"silikoz",
+"polinevropatiya"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Karbofos qaysi guruhdagi pestitsidlarga kiradi?",
+"o": [
+"xlororganik",
+"fosfororganik",
+"simob saqlovchi",
+"mishyak saqlovchi"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi kasbdagi ishchilarda vibratsiya kasalligi rivojlanmaydi?",
+"o": [
+"chilangar",
+"quyuvchi",
+"gazoelektropayvandchi",
+"parmalovchi"
+],
+"c": -1,
+"u": false,
+"w": 2
+},
+{
+"q": "Bemor paxta dalasida ko'sak qurtiga qarshi pestitsid sepish bilan shug'ullanish vaqtida unda bosh og'rishi, so'lak oqishi, ko'p terlash, ko'ngil aynishi, nafas siqishi paydo bo'lgan. Tekshirilganda mioz, gipersalivatsiya, gipergidroz, yuz mushaklarining fibrillyar uchishi aniqlandi. Tashxisni aniqlash uchun qanday tekshiruv qilinishi kerak?",
+"o": [
+"qonda karboksigemoglobinning miqdorini aniqlash",
+"qonda protoporfirinning miqdorini aniqlash",
+"qonda metgemoglobinning miqdorini aniqlash",
+"qonda xolinesteraza fermentining faolligini aniqlash"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Fosfororganik pestitsidlarning markaziy asab tizimiga ta'siri natijasida",
+"o": [
+"anglashning buzilishi",
+"mushaklarning tirishishi",
+"nutqning o'zgarishi",
+"bo'g'ilish xuruji"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Marganetsdan surunkali zaharlanishning boshlang'ich darajasidagi asosiy klinik sindromni ko'rsating:",
+"o": [
+"ipoxondrik sindromi",
+"polinevropatiya sindromi",
+"asteno-vegetativ sindromi",
+"eretizm sindromi"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Lazer nurlanish ta'siriga sezgir nishon a'zolarni ko'rsating:",
+"o": [
+"nafas olish tizimi",
+"ko'rish a'zosi, teri",
+"suyak ko'migi, eshitish a'zosi",
+"jigar, suyak ko'migi"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Qo'rg'oshindan surunkali zaharlanishda kuzatiladigan nevrologik sindromlarni ko'rsating:",
+"o": [
+"nevrasteniya, funikulyar mieloz",
+"asteno-organik, ipoxondrik",
+"asteno-vegetativ, polinevropatiya, ensefalopatiya",
+"asteno-vegetativ, polinevropatiya, funikulyar mieloz"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Ish joyida ultratovush ta'sirida ishlaydigan xodimlarning davriy tibbiy ko'rigi vaqtida qaysi shifokor mutaxassislari qatnashishi kerak?",
+"o": [
+"ko'rsatilganlarning barchasi",
+"terapevt",
+"nevropatolog",
+"okulist"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Fakultativ qo'zg'atuvchilarni aniqlang:",
+"o": [
+"organik eritmalar",
+"kislota va ishqorlarning kuchsiz eritmalari",
+"surtuvchi moylar va emulsiyalar",
+"ko'rsatilganlarning barchasi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Respublika kasb kasalliklari klinikasida diagnoz tasdiqlanganidan keyin surunkali kasb kasalligi haqidagi xabarnoma qancha vaqt mobaynida hududiy SEO va JSX markaziga yuboriladi?",
+"o": [
+"3 kun",
+"7 kun",
+"48 soat",
+"24 soat"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Fosfororganik pestitsidlarga xos bo'lmagan xususiyatni ko'rsating:",
+"o": [
+"moddiy kumulyatsiya xususiyatiga ega",
+"funksional kumulyatsiya xususiyatiga ega",
+"xolinesteraza fermentining faolligini kamaytiradi",
+"tashqi muhitda turg'un emas"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Bemor N., 47 yoshda, avtoparkda akkumulyator sozlovchi bo'lib 24 yildan beri ishlaydi. Davriy tibbiy ko'rikda hech qanday shikoyat bildirmadi. Ichki a'zolari va asab tizimida o'zgarishlar aniqlanmadi. Qon analizida: retikulotsitlar 18‰, bazofil donachali eritrotsitlar 32‰. Siydikda delta-aminolevulin kislota 72 mkmol/g, koproporfirin 350 mkmol/g. Davolashdan keyin mehnat layoqati bo'yicha qanday ekspert xulosa berasiz?",
+"o": [
+"kasbiy kasallik varaqasi asosida bemorni toksik moddalar ta'siri bo'lmagan boshqa ishga vaqtincha o'tkazish, keyin vrachning dinamik nazoratida o'z ishini davom ettirish",
+"ishlab chiqarish sharoitida ishlashi mumkin emas, nogironlikka chiqarish",
+"qo'rg'oshin va boshqa toksik moddalar ta'sirida ishlashi mumkin emas, nogironlikka chiqarish",
+"o'z kasbida ishlashi mumkin"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Kesson kasalligi qanday o'zgarishlarga olib kelishi mumkin?",
+"o": [
+"Menyer sindromiga o'xshash kasalliklarga",
+"markaziy asab tizimidagi turg'un patologik o'zgarishlarga",
+"ko'rsatilganlarning barchasiga",
+"suyak-bo'g'im tizimining surunkali kasalliklariga"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Kimyoviy moddalardan kasbiy o'tkir zaharlanish diagnozini aniqlagan davolovchi shifokor shoshilinch xabarnomani to'ldirgach, qancha vaqt mobaynida hududiy SEO va JSX markaziga yuboriladi?",
+"o": [
+"12 soat",
+"6 soat",
+"48 soat",
+"24 soat"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Simobdan surunkali zaharlanishning diagnostikasida qaysi tekshiruv qo'llaniladi?",
+"o": [
+"xolinesterazaning faolligini aniqlash",
+"sitoxromoksidazaning faolligini aniqlash",
+"siydikda koproporfirinning miqdorini aniqlash",
+"siydikda simob miqdorini aniqlash"
+],
+"c": -1,
+"u": false,
+"w": 3
+},
+{
+"q": "Qaysi ish joyida shovqin asosiy kasbiy omil bo'lib hisoblanadi?",
+"o": [
+"rudani maydalash sexida",
+"kompressor sexida",
+"ko'rsatilganlarning barchasi",
+"to'quv sexida"
+],
+"c": 3,
+"u": true,
+"w": 2
+},
+{
+"q": "Umumiy vibratsiya ta'sirida rivojlanadigan vibratsiya kasalligiga xos bo'lmagan klinik sindromni ko'rsating:",
+"o": [
+"vegeto-vestibulyar sindromi",
+"serebral-periferik angiodistoniya sindromi",
+"ipoxondrik sindromi",
+"vegetativ-sensor polinevropatiya"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Mahalliy vibratsiya ta'sirida rivojlanadigan vibratsiya kasalligining I darajasiga xos bo'lgan sindromlarni ko'rsating:",
+"o": [
+"qo'llarning periferik angiodistoniya sindromi va ensefalopolinevropatiya",
+"qo'llarning periferik angiodistoniya sindromi va vegeto-sensor polinevropatiyasi",
+"polinevropatiya sindromi tarqalgan akroangiospazmlar bilan",
+"qo'llarning senso-motor polinevropatiyasi"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Surunkali nur kasalligining rivojlanishiga sabab bo'luvchi yillar davomidagi nurlanishning summar miqdorini ko'rsating:",
+"o": [
+"ko'rsatilganlarning barchasi",
+"1,0 Gr (100 rad)",
+"0,5 Gr (50 rad)",
+"0,25 Gr (25 rad)"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Pestitsidlarning ta'sirida ishlovchilarning davriy tibbiy ko'rigi qancha muddatda o'tkaziladi?",
+"o": [
+"bir yilda 3 marta",
+"ikki yilda 1 marta",
+"bir yilda 2 marta",
+"bir yilda 1 marta"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Pnevmokonioz deganda nimani tushunasiz?",
+"o": [
+"o'pkadagi fibroz jarayoni",
+"yallig'lanishdan keyingi jarayon",
+"allergik-yallig'lanish jarayoni",
+"o'pkadagi destruktiv jarayon"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Kasb kasalligining tashxisini aniqlashda qaysi hujjatlar taqdim qilinishi shart?",
+"o": [
+"ambulator kartadan olingan ko'chirma (qilgan murojaatlari va profilaktik tibbiy ko'rik xulosalari ko'rsatilishi zarur)",
+"ish joyining attestatsiyasi yoki SEO va JSM tomonidan berilgan mehnat sharoitining sanitar-gigienik holati to'g'risidagi ma'lumotnoma",
+"ko'rsatilganlarning barchasi",
+"mehnat daftarchasining nusxasi"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Qo'rg'oshindan zaharlanishning asosiy belgilariga kirmaydigan o'zgarishlarni ko'rsating:",
+"o": [
+"siydikda delta-aminolevulin kislotasi miqdorining oshishi",
+"retikulotsitoz, bazofil donachali eritrotsitlar miqdorining oshishi",
+"leykotsitoz",
+"siydikda koproporfirin miqdorining oshishi"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Fakultativ qo'zg'atuvchilar qaysi kasalliklarning rivojlanishiga olib kelishi mumkin?",
+"o": [
+"epidermatit",
+"ko'rsatilganlarning barchasiga",
+"yog'li follikulit",
+"toksik melanodermiya"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Kanserogen moddalarga qaysi organik moddalar kiradi?",
+"o": [
+"benzin",
+"bitum",
+"ksilol",
+"ko'rsatilganlarning barchasi"
+],
+"c": 3,
+"u": true,
+"w": 1
+},
+{
+"q": "Davriy tibbiy ko'riklardan o'tuvchi kontingentni kim aniqlaydi?",
+"o": [
+"korxona ma'muriyati vakili",
+"SEO va JSX markazi sanitariya vrachi",
+"ko'rsatilganlarning barchasi",
+"korxonaning kasaba uyushmasi vakili"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Pestitsidlardan surunkali zaharlanishning boshlang'ich klinik belgilariga kirmaydigan belgini ko'rsating:",
+"o": [
+"umumiy behollik",
+"bosh og'rig'i",
+"uyquning buzilishi, jizzakilik",
+"bo'g'ilish xuruji"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi modda kanserogen ta'sirga ega emas?",
+"o": [
+"mis",
+"kobalt",
+"mishyak",
+"kadmiy"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Radiochastotali nurlanish manbalari bilan bog'liq ishlarda ishlab chiqarish muhitining qo'shimcha noqulay omillariga kirmaydigan omillarni ko'rsating:",
+"o": [
+"jismoniy zo'riqishlar",
+"yuqori harorat",
+"emotsional-ruhiy zo'riqishlar",
+"rentgen nurlanishi"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Kesson kasalligining asosiy klinik shakllariga qaysi o'zgarishlar kirmaydi?",
+"o": [
+"buyraklarning zararlanishi",
+"o'pkaning zararlanishi",
+"bo'g'imlarning zararlanishi",
+"nevrologik va vestibulyar o'zgarishlar"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Marganets ta'siridan rivojlangan parkinsonizmning belgilariga kirmaydigan simptomni ko'rsating:",
+"o": [
+"emotsiyalarning buzilishi",
+"giperkinezlar",
+"nutqning buzilishi",
+"harakat funksiyalarining buzilishi"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Silikozning asosiy diagnostik belgisini ko'rsating:",
+"o": [
+"spirografiya natijalari",
+"yo'talning borligi",
+"rentgenologik o'zgarishlar",
+"balg'amda \"chang zarralarining\" borligi"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Gepatotrop ta'sirli kimyoviy moddalarni aniqlang:",
+"o": [
+"xlorlangan uglevodorodlar",
+"stirol",
+"uglerod monooksidi",
+"sianidlar"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi kasallik uzoq vaqt past harorat ta'sirida ishlash natijasida rivojlanishi mumkin bo'lgan kasb kasalliklariga kirmaydi?",
+"o": [
+"ko'rsatilganlarning barchasi",
+"vegeto-sensor polinevropatiya",
+"obliteratsiyalovchi endarteriit",
+"oyoq vena tomirlarining varikoz kengayishi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Yuzaki trixofitiya va mikrosporiya qaysi kasbdagi xodimlarda kasb kasalligi bo'lishi mumkin?",
+"o": [
+"vivariy va hayvonot bog'i ishchilarida",
+"mikozlar bilan kasallangan bemorlarga xizmat ko'rsatuvchi tibbiyot xodimlari va sartaroshlarda",
+"parrandachilik kompleksining ishchilarida",
+"molboqarlar va cho'ponlarda"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Kasbiy fotodermatitlarga xos bo'lgan belgilarni ko'rsating:",
+"o": [
+"ko'rsatilganlarning barchasi",
+"kon'yunktivit, rinit, yuqori nafas yo'llarining shilliq qavati yallig'lanishi",
+"fotodinamik moddalar va quyosh nurlarining birgalikdagi ta'siridan bir necha soat o'tganidan keyin rivojlanishi",
+"terining giperemiyasi, shishi, pufakchalarning paydo bo'lishi"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Pestitsidlardan surunkali zaharlanishning yengil darajasida qaysi sindrom kuzatilmaydi?",
+"o": [
+"asteno-nevrotik sindrom",
+"asteno-vegetativ sindrom",
+"gepatopatiya",
+"ensefalopatiya"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Xlororganik pestitsidlar qanday xususiyatga ega?",
+"o": [
+"tashqi muhitda tez parchalanib ketadi",
+"tashqi muhitda turg'un",
+"tez eruvchan",
+"kumulyativ xususiyatga ega emas"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Ionlashgan nurlarning ta'siriga eng sezgir bo'lgan to'qimalardan birini ko'rsating:",
+"o": [
+"asab tizimi",
+"nafas olish a'zolari",
+"buyraklar",
+"qon va qon hosil qilish tizimi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi moddalar teriga salbiy ta'sir qiluvchi kimyoviy moddalar guruhiga kiradi?",
+"o": [
+"sensibilizatsiyalovchi moddalar",
+"ko'rsatilganlarning barchasi",
+"obligat qo'zg'atuvchilar",
+"fakultativ qo'zg'atuvchilar"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Kesson kasalligini davolashda qo'llaniladigan asosiy usulni ko'rsating:",
+"o": [
+"geparinni qo'llash",
+"yurak-qon tomir tizimi va nafas olishni stimulyatsiyasi",
+"davolovchi rekompressiya",
+"analgetiklarni qo'llash"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Xlororganik pestitsidlar guruhiga kiruvchi pestitsidni ko'rsating:",
+"o": [
+"geksaxloran",
+"granozan",
+"karbofos",
+"xlorofos"
+],
+"c": 0,
+"u": false,
+"w": null
+},
+{
+"q": "Silikozning I bosqichi aniqlangan bemorga mehnat layoqati bo'yicha qanday ekspert tavsiyani berasiz?",
+"o": [
+"ishlash masalasi individual hal qilinadi",
+"o'z kasbida ishlashi mumkin emas",
+"o'z kasbida ishlashi mumkin",
+"nogironlikka chiqariladi"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Mahalliy vibratsiya ta'sirida rivojlanadigan vibratsiya kasalligining klinik belgilarini ko'rsating:",
+"o": [
+"tinchlik holatida (kechalari) qo'llarda bo'ladigan og'riq",
+"qo'llar barmoqlarining junjikishi",
+"ko'rsatilganlarning barchasi",
+"kaftda seziladigan uvishish va paresteziyalar"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Yuqori nafas yo'llarining kasbiy allergik kasalliklari ko'pincha qaysi kasallikdan tashqari birga kechadi?",
+"o": [
+"astmoid bronxit",
+"gipoxrom anemiya",
+"allergik dermatit",
+"bronxial astma"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Asoratsiz silikozda bemorlar ko'pincha qanday shikoyat bildirishadi?",
+"o": [
+"ertalabki yo'tal balg'am ajralishi bilan",
+"bo'g'ilish xurujlari",
+"jismoniy zo'riqishda xansirash",
+"nafas chiqarishning qiyinlashishi"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "Radiochastotalarning surunkali ta'sirida kuzatiladigan klinik belgilarga kirmaydigan sindromni ko'rsating:",
+"o": [
+"gipotalamik sindrom",
+"asteniya sindromi",
+"asteno-vegetativ sindrom",
+"mielopolinevropatiya sindromi"
+],
+"c": 3,
+"u": false,
+"w": null
+},
+{
+"q": "Qaysi modda siydik qopining o'smasiga olib kelishi mumkin?",
+"o": [
+"benzidin",
+"dianizidin",
+"ko'rsatilganlarning barchasi",
+"alfa- va beta-naftilamin"
+],
+"c": 2,
+"u": false,
+"w": null
+},
+{
+"q": "O'tkir nur kasalligining boshlang'ich darajasini rivojlanishiga olib keluvchi nurlanish miqdorini ko'rsating:",
+"o": [
+"ko'rsatilganlarning barchasi",
+"1,0–2,5 Gr (100–250 rad)",
+"4,0–10 Gr va yuqori (400–1000 rad va yuqori)",
+"2,5–4,0 Gr (250–400 rad)"
+],
+"c": 1,
+"u": false,
+"w": null
+},
+{
+"q": "Silikoz qanday turlarda kechishi mumkin?",
+"o": [
+"kechki rivojlanuvchi shakli",
+"asta-sekin rivojlanishi va kechishi",
+"tez rivojlanishi va kechishi",
+"ko'rsatilganlarning barchasi"
+],
+"c": 3,
+"u": false,
+"w": null
+}
+]

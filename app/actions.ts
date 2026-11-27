@@ -327,3 +327,106 @@ export async function savePrayer(fd: FormData) {
   revalidatePath("/zikr");
   revalidatePath("/");
 }
+
+/* ---------- Imtihon ---------- */
+export async function answerQuestion(qid: string, ok: boolean) {
+  const uid = await requireUser();
+  const { INTERVAL } = await import("@/lib/words");
+  const own = await sql`SELECT 1 FROM exam_questions q JOIN exam_subjects s ON s.id = q.subject_id WHERE q.id = ${qid} AND s.user_id = ${uid}`;
+  if (!own.length) return;
+  const [p] = await sql<{ box: number }>`SELECT box FROM exam_progress WHERE user_id = ${uid} AND question_id = ${qid}`;
+  const box = ok ? Math.min((p?.box ?? 0) + 1, INTERVAL.length - 1) : 0;
+  const next = addDays(todayStr(), ok ? INTERVAL[box] : 0);
+  await sql`INSERT INTO exam_progress (user_id, question_id, box, next_review, correct, wrong) VALUES (${uid}, ${qid}, ${box}, ${next}, ${ok ? 1 : 0}, ${ok ? 0 : 1})
+    ON CONFLICT (user_id, question_id) DO UPDATE SET box = EXCLUDED.box, next_review = EXCLUDED.next_review, correct = exam_progress.correct + EXCLUDED.correct, wrong = exam_progress.wrong + EXCLUDED.wrong`;
+}
+export async function addSubject(fd: FormData) {
+  const uid = await requireUser();
+  const name = s(fd, "name");
+  if (!name) return;
+  await sql`INSERT INTO exam_subjects (user_id, name, exam_date) VALUES (${uid}, ${name}, ${opt(fd, "exam_date")})`;
+  revalidatePath("/imtihon");
+}
+export async function setExamDate(fd: FormData) {
+  const uid = await requireUser();
+  await sql`UPDATE exam_subjects SET exam_date = ${opt(fd, "exam_date")} WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/imtihon", "layout");
+}
+export async function addQuestion(fd: FormData) {
+  const uid = await requireUser();
+  const sid = Number(s(fd, "subject_id"));
+  const q = s(fd, "q");
+  const opts = ["o0", "o1", "o2", "o3"].map((k) => s(fd, k)).filter(Boolean);
+  if (!q || opts.length < 2) return;
+  const c = Number(s(fd, "correct"));
+  await sql`INSERT INTO exam_questions (subject_id, q, options, correct, uncertain, position)
+    SELECT ${sid}, ${q}, ${opts}, ${Number.isInteger(c) && c < opts.length ? c : -1}, ${s(fd, "uncertain") === "on"}, COALESCE(MAX(position), 0) + 1
+    FROM exam_questions WHERE subject_id = ${sid} AND EXISTS (SELECT 1 FROM exam_subjects WHERE id = ${sid} AND user_id = ${uid})
+    HAVING EXISTS (SELECT 1 FROM exam_subjects WHERE id = ${sid} AND user_id = ${uid})`;
+  revalidatePath(`/imtihon/${sid}`);
+}
+export async function setCorrect(fd: FormData) {
+  const uid = await requireUser();
+  const c = Number(s(fd, "correct"));
+  await sql`UPDATE exam_questions SET correct = ${c}, uncertain = ${s(fd, "uncertain") === "on"} WHERE id = ${id(fd)} AND subject_id IN (SELECT id FROM exam_subjects WHERE user_id = ${uid})`;
+  revalidatePath("/imtihon", "layout");
+}
+export async function deleteQuestion(fd: FormData) {
+  const uid = await requireUser();
+  await sql`DELETE FROM exam_questions WHERE id = ${id(fd)} AND subject_id IN (SELECT id FROM exam_subjects WHERE user_id = ${uid})`;
+  revalidatePath("/imtihon", "layout");
+}
+
+/* ---------- Kitoblar ---------- */
+export async function addBook(fd: FormData) {
+  const uid = await requireUser();
+  const title = s(fd, "title");
+  if (!title) return;
+  const total = num(fd, "total_pages") || null;
+  await sql`INSERT INTO books (user_id, title, author, total_pages, status) VALUES (${uid}, ${title}, ${opt(fd, "author")}, ${total}, ${s(fd, "status") === "plan" ? "plan" : "reading"})`;
+  revalidatePath("/", "layout");
+}
+export async function updateBookPage(fd: FormData) {
+  const uid = await requireUser();
+  const { setPage } = await import("@/lib/books");
+  const [b] = await sql<{ current_page: number }>`SELECT current_page FROM books WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  if (!b) return;
+  const add = num(fd, "add");
+  const page = s(fd, "page") ? num(fd, "page") : b.current_page + add;
+  await setPage(uid, id(fd), page);
+  revalidatePath("/", "layout");
+}
+export async function editBook(fd: FormData) {
+  const uid = await requireUser();
+  const title = s(fd, "title");
+  await sql`UPDATE books SET title = COALESCE(NULLIF(${title}, ''), title), author = ${opt(fd, "author")}, total_pages = ${num(fd, "total_pages") || null} WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/", "layout");
+}
+export async function setBookStatus(fd: FormData) {
+  const uid = await requireUser();
+  const st = s(fd, "status");
+  if (!["reading", "plan", "done", "paused"].includes(st)) return;
+  await sql`UPDATE books SET status = ${st}, finished = CASE WHEN ${st} = 'done' THEN COALESCE(finished, ${todayStr()}::date) ELSE NULL END,
+    current_page = CASE WHEN ${st} = 'done' AND total_pages IS NOT NULL THEN total_pages ELSE current_page END,
+    started = CASE WHEN ${st} = 'reading' AND status = 'plan' THEN ${todayStr()}::date ELSE started END
+    WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/", "layout");
+}
+export async function deleteBook(fd: FormData) {
+  const uid = await requireUser();
+  await sql`DELETE FROM books WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/", "layout");
+}
+
+/* ---------- Ehson ---------- */
+export async function addEhsonAction(fd: FormData) {
+  const uid = await requireUser();
+  const { addEhson } = await import("@/lib/ehson");
+  await addEhson(uid, num(fd, "amount"), opt(fd, "note"), opt(fd, "day") ?? todayStr());
+  revalidatePath("/", "layout");
+}
+export async function deleteEhson(fd: FormData) {
+  const uid = await requireUser();
+  await sql`DELETE FROM ehson WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/", "layout");
+}

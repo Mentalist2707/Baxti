@@ -5,6 +5,7 @@ import { DAILY_N } from "@/lib/rus";
 import { monthBounds, monthStats } from "@/lib/health";
 import { NAMES, prayerTimes } from "@/lib/prayer";
 import { dayTotal, monthCats } from "@/lib/money";
+import { EHSON_HOURS, ehsonDone, ehsonStats } from "@/lib/ehson";
 import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +29,10 @@ export async function GET(req: Request) {
   const pul = await moneyNotices().catch((e) => { console.error("pul", e); return 0; });
   const namoz = await prayerNotices().catch((e) => { console.error("namoz", e); return 0; });
   const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
+  const ehson = await ehsonNotices().catch((e) => { console.error("ehson", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul });
+  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson });
 }
 export const POST = GET;
 
@@ -329,6 +331,44 @@ async function moneyNotices() {
         parse_mode: "HTML",
         text: `📊 <b>Oylik xarajat hisoboti</b>\n\nJami chiqim: <b>${f(total)} soʻm</b>${ptotal ? ` (oldingi oy ${f(ptotal)}, ${total >= ptotal ? "▲" : "▼"}${Math.abs(Math.round(((total - ptotal) / ptotal) * 100))}%)` : ""}\nKirim: <b>${f(Number(inc.s))} soʻm</b>\nKuniga oʻrtacha: <b>${f(total / dim)} soʻm</b>\n\n<b>Nimaga ketdi:</b>\n${lines}`,
         reply_markup: { inline_keyboard: [[{ text: "📊 Batafsil", web_app: { url: appUrl() + "/hamyon?m=" + c0.slice(0, 7) } }]] },
+      }).catch(() => {});
+      n++;
+    }
+  }
+  return n;
+}
+
+/** Ehson: kunda bir marta. Qilinmaguncha har 6 soatda (08:00, 14:00, 20:00) eslatadi; oy boshida hisobot */
+async function ehsonNotices() {
+  const t = todayStr();
+  const nm = toMin(hm(new Date()));
+  const users = await sql<{ id: string }>`SELECT id FROM users`;
+  let n = 0;
+  for (const u of users) {
+    for (const [i, h] of EHSON_HOURS.entries()) {
+      if (nm < toMin(h) || nm > toMin(h) + 20) continue;
+      if (await ehsonDone(u.id, t)) break;
+      if (!(await claim(`ehson:${u.id}:${t}:${h}`))) continue;
+      await tg("sendMessage", {
+        chat_id: u.id,
+        parse_mode: "HTML",
+        text: i === 0
+          ? `🕊️ <b>Bugungi ehson</b>\nBugun ehson qilishni unutmang. Qilganingizda pastdagi tugmani bosing yoki yozing: <code>ehson 10000</code>`
+          : `🕊️ <b>Bugun ehson qildingizmi?</b>\nHali qayd etilmadi. Qilgan boʻlsangiz tugmani bosing${i === EHSON_HOURS.length - 1 ? " — kun tugashiga oz qoldi" : ""}.`,
+        reply_markup: { inline_keyboard: [[{ text: "🤲 Ehson qildim", callback_data: "ehson:0" }], [{ text: "📊 Ehson hisoboti", web_app: { url: appUrl() + "/ehson" } }]] },
+      }).catch(() => {});
+      n++;
+    }
+    if (t.endsWith("-01") && nm >= toMin("09:40") && nm <= toMin("10:10") && (await claim(`ehsonm:${u.id}:${t}`))) {
+      const [c0, c1] = monthBounds(t, 1), [p0, p1] = monthBounds(t, 2);
+      const cur = await ehsonStats(u.id, c0, c1), prev = await ehsonStats(u.id, p0, p1);
+      if (!cur.times && !prev.times) continue;
+      const dim = new Date(Date.UTC(Number(c0.slice(0, 4)), Number(c0.slice(5, 7)), 0)).getUTCDate();
+      await tg("sendMessage", {
+        chat_id: u.id,
+        parse_mode: "HTML",
+        text: `🤲 <b>Oylik ehson hisoboti</b>\n\nEhson qilingan kunlar: <b>${cur.days}/${dim}</b> (${Math.round((cur.days / dim) * 100)}%)\nJami: <b>${cur.times} marta</b>${cur.total ? `, <b>${som(cur.total)} soʻm</b>` : ""}${prev.times ? `\n\nOldingi oy: ${prev.days} kun${prev.total ? `, ${som(prev.total)} soʻm` : ""}` : ""}`,
+        reply_markup: { inline_keyboard: [[{ text: "📊 Batafsil", web_app: { url: appUrl() + "/ehson" } }]] },
       }).catch(() => {});
       n++;
     }

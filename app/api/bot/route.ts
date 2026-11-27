@@ -2,9 +2,11 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { upsertUser } from "@/lib/auth";
 import { appUrl, esc, openAppButton, tg } from "@/lib/telegram";
-import { todayStr } from "@/lib/time";
 import { addWords, DAILY_N, parseWordLines, stockLeft } from "@/lib/rus";
 import { addTxRow, dayTotal, parseExpense } from "@/lib/money";
+import { addEhson, ehsonDone, ehsonStats, parseEhson } from "@/lib/ehson";
+import { listBooks, forecast, parseReading, setPage } from "@/lib/books";
+import { niceDate, todayStr } from "@/lib/time";
 import { bmi, bmiLabel, parseHealth, saveHeight, saveSleep, saveWeight } from "@/lib/health";
 
 type Update = {
@@ -41,6 +43,28 @@ async function onMessage(m: { chat: { id: number }; from: { id: number; first_na
   }
   if (text.startsWith("/")) {
     await tg("sendMessage", { chat_id: m.chat.id, text: "Buyruq: /start", reply_markup: { inline_keyboard: [[openAppButton()]] } });
+    return;
+  }
+  const eh = parseEhson(text);
+  if (eh) {
+    const eid = await addEhson(m.from.id, eh.amount, eh.note);
+    await tg("sendMessage", { chat_id: m.chat.id, text: await ehsonReply(m.from.id, eh.amount), reply_markup: { inline_keyboard: [[{ text: "↩ Bekor qilish", callback_data: `ehdel:${eid}` }, { text: "📊 Ehson", web_app: { url: appUrl() + "/ehson" } }]] } });
+    return;
+  }
+  const rd = parseReading(text);
+  if (rd) {
+    const b = (await listBooks(m.from.id)).filter((x) => x.status === "reading")[0];
+    if (!b) {
+      await tg("sendMessage", { chat_id: m.chat.id, text: "Hozir oʻqilayotgan kitob yoʻq. Ilovada qoʻshing.", reply_markup: { inline_keyboard: [[{ text: "📖 Kitoblar", web_app: { url: appUrl() + "/kitoblar" } }]] } });
+      return;
+    }
+    const r = await setPage(m.from.id, b.id, rd.abs ? rd.pages : b.current_page + rd.pages);
+    const nb = (await listBooks(m.from.id)).find((x) => x.id === b.id)!;
+    const f = forecast(nb);
+    const txt = r?.fin
+      ? `🎉 «${b.title}» tugatildi! Tabriklayman.`
+      : `📖 «${b.title}»: ${nb.current_page}${nb.total_pages ? `/${nb.total_pages} bet (${f.pct}%)` : "-bet"}${r && r.delta > 0 ? `\nBugun +${r.delta} bet` : ""}${f.eta ? `\nTaxminan ${niceDate(f.eta)} tugaysiz (${f.pace} bet/kun)` : nb.total_pages ? "" : "\nTugash sanasini hisoblash uchun ilovada jami bet sonini kiriting."}`;
+    await tg("sendMessage", { chat_id: m.chat.id, text: txt, reply_markup: { inline_keyboard: [[{ text: "📖 Kitoblar", web_app: { url: appUrl() + "/kitoblar" } }]] } });
     return;
   }
   let h = parseHealth(text);
@@ -108,6 +132,12 @@ async function onCallback(q: NonNullable<Update["callback_query"]>) {
   } else if (kind === "sleep") {
     await saveSleep(uid, id);
     answer = `😴 ${id} soat — saqlandi`;
+  } else if (kind === "ehson") {
+    if (!(await ehsonDone(uid))) await addEhson(uid, 0, null);
+    answer = "🤲 Ehson qayd etildi. Alloh qabul qilsin!";
+  } else if (kind === "ehdel") {
+    await sql`DELETE FROM ehson WHERE id = ${id} AND user_id = ${uid}`;
+    answer = "Bekor qilindi ↩";
   } else if (kind === "task") {
     await sql`UPDATE tasks SET done = true, done_at = now() WHERE id = ${id} AND user_id = ${uid}`;
     answer = "Vazifa bajarildi ✅";
@@ -116,4 +146,11 @@ async function onCallback(q: NonNullable<Update["callback_query"]>) {
   if (q.message && answer) {
     await tg("editMessageReplyMarkup", { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: answer, callback_data: "noop" }]] } }).catch(() => {});
   }
+}
+
+async function ehsonReply(uid: number, amount: number) {
+  const t = todayStr();
+  const st = await ehsonStats(uid, t.slice(0, 8) + "01", "9999-12-31");
+  const f = (n: number) => n.toLocaleString("ru-RU").replace(/\u00a0|,/g, " ");
+  return `🤲 Ehson qayd etildi${amount ? `: ${f(amount)} soʻm` : ""}. Alloh qabul qilsin!\nShu oy: ${st.days} kun${st.total ? `, jami ${f(st.total)} soʻm` : ""}.\nBugun boshqa eslatmayman.`;
 }

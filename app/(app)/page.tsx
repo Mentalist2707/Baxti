@@ -6,7 +6,8 @@ import { streak } from "@/lib/queries";
 import { Header, CheckBtn, Chip } from "@/components/ui";
 import Icon, { Face, MOODS } from "@/components/Icon";
 import { prayerTimes, nextPrayer } from "@/lib/prayer";
-import { toggleTask, toggleHabit, setMood, moveYesterday } from "../actions";
+import { toggleTask, toggleHabit, setMood, moveYesterday, addEhsonAction } from "../actions";
+import { forecast, listBooks } from "@/lib/books";
 
 type Task = { id: number; title: string; bolim: string | null; due_time: string | null; done: boolean };
 
@@ -20,6 +21,10 @@ export default async function Bugun() {
     COALESCE((SELECT SUM(h.count) FROM zikr_hour h JOIN zikrs z ON z.id = h.zikr_id WHERE z.user_id = ${uid} AND h.hour = date_trunc('hour', now())),0)::int AS hour,
     (SELECT zikr_hourly FROM users WHERE id = ${uid}) AS need`;
   const [hl] = await sql<{ kg: string | null; sleep: string | null; region: string; pon: boolean }>`SELECT (SELECT kg FROM weights WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS kg, (SELECT hours FROM sleeps WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS sleep, prayer_region AS region, prayer_on AS pon FROM users WHERE id = ${uid}`;
+  const [ex] = await sql<{ done: boolean }>`SELECT EXISTS (SELECT 1 FROM ehson WHERE user_id = ${uid} AND day = ${t}) AS done`;
+  const book = (await listBooks(uid)).find((b) => b.status === "reading");
+  const bf = book ? forecast(book, t) : null;
+  const [ims] = await sql<{ n: number }>`SELECT COUNT(*)::int AS n FROM exam_subjects WHERE user_id = ${uid}`;
   const ptimes = hl?.pon ? await prayerTimes(hl.region, t).catch(() => null) : null;
   const np = ptimes ? nextPrayer(ptimes, hm(new Date())) : null;
   const [tasks, habits, logs, rem, journal, overdue] = await Promise.all([
@@ -131,6 +136,30 @@ export default async function Bugun() {
         </div>
         <span style={{ fontWeight: 800 }}>→</span>
       </Link>
+
+      <div className={ex.done ? "glass card row" : "white row"} style={{ padding: "12px 14px", borderRadius: 20, gap: 12 }}>
+        <Link href="/ehson" className="row" style={{ flex: 1, gap: 12 }}>
+          <span style={{ fontSize: 26 }}>{ex.done ? "🤲" : "🕊️"}</span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 15, fontWeight: 700, color: ex.done ? undefined : "#4C1D95" }}>Ehson</div>
+            <div className="small" style={{ fontWeight: 600, color: ex.done ? undefined : "var(--ink-mu)", opacity: ex.done ? 0.8 : 1 }}>{ex.done ? "Bugun qilindi ✓" : "Bugun hali qilinmadi"}</div>
+          </div>
+        </Link>
+        {!ex.done && <form action={addEhsonAction}><button type="submit" className="pill" style={{ background: "linear-gradient(135deg,#7E22CE,#DB2777)", color: "#fff" }}>Qildim</button></form>}
+      </div>
+
+      <div className="grid2">
+        <Link href="/kitoblar" className="glass card" style={{ padding: 14 }}>
+          <div className="sub">📖 Kitob</div>
+          <div style={{ fontSize: 15, fontWeight: 800, marginTop: 4, lineHeight: 1.25 }}>{book ? book.title : "Kitob qoʻshish"}</div>
+          <div className="small mu">{book ? (bf?.pct != null ? `${bf.pct}%${bf.eta ? ` · ~${bf.days} kunda tugaydi` : ""}` : `${book.current_page}-bet`) : "Oʻqiyotganlaringiz"}</div>
+        </Link>
+        <Link href="/imtihon" className="glass card" style={{ padding: 14 }}>
+          <div className="sub">🎓 Imtihon</div>
+          <div style={{ fontSize: 15, fontWeight: 800, marginTop: 4 }}>{ims.n ? `${ims.n} ta fan` : "Fan qoʻshish"}</div>
+          <div className="small mu">Test mashqi</div>
+        </Link>
+      </div>
 
       <section className="glass card" style={{ padding: "6px 16px 8px" }}>
         {overdue[0]?.n > 0 && (
