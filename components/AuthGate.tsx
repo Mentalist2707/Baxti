@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 declare global {
   interface Window {
@@ -11,6 +12,7 @@ declare global {
 export default function AuthGate({ botUsername }: { botUsername: string }) {
   const [state, setState] = useState<"checking" | "browser" | "error">("checking");
   const [msg, setMsg] = useState("");
+  const router = useRouter();
 
   useEffect(() => {
     const wa = window.Telegram?.WebApp;
@@ -19,7 +21,7 @@ export default function AuthGate({ botUsername }: { botUsername: string }) {
       wa.expand();
       fetch("/api/auth/telegram", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ initData: wa.initData }) })
         .then(async (r) => {
-          if (r.ok) window.location.reload();
+          if (r.ok) router.refresh();
           else {
             setMsg((await r.json().catch(() => ({}))).error || "Kirib boʻlmadi");
             setState("error");
@@ -32,7 +34,7 @@ export default function AuthGate({ botUsername }: { botUsername: string }) {
     } else {
       setState("browser");
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     if (state !== "browser" || !botUsername) return;
