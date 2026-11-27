@@ -430,3 +430,18 @@ export async function deleteEhson(fd: FormData) {
   await sql`DELETE FROM ehson WHERE id = ${id(fd)} AND user_id = ${uid}`;
   revalidatePath("/", "layout");
 }
+
+/* ---------- Qadamlar ---------- */
+export async function saveStepsAction(fd: FormData) {
+  const uid = await requireUser();
+  const { saveSteps } = await import("@/lib/steps");
+  await saveSteps(uid, num(fd, "steps"), opt(fd, "day") ?? todayStr(), "app");
+  revalidatePath("/", "layout");
+}
+export async function saveStepsSettings(fd: FormData) {
+  const uid = await requireUser();
+  const g = num(fd, "steps_goal");
+  const ask = /^\d{2}:\d{2}$/.test(s(fd, "steps_ask")) ? s(fd, "steps_ask") : "21:15";
+  await sql`UPDATE users SET steps_goal = ${g >= 1000 && g <= 50000 ? g : 8000}, steps_ask = ${ask} WHERE id = ${uid}`;
+  revalidatePath("/", "layout");
+}

@@ -1,0 +1,109 @@
+[
+ {
+  "n": 101,
+  "q": "Tashqi muhitda 2 yildan ortiq saqlanadigan pestitsidlar qaysi guruhga kiradi?",
+  "o": [
+   "o'rta saqlanuvchan",
+   "kam saqlanuvchan",
+   "o'ta saqlanuvchan",
+   "yuqori saqlanuvchan"
+  ],
+  "c": 2,
+  "u": false
+ },
+ {
+  "n": 102,
+  "q": "Xlororganik pestitsidlardan zaharlanish patogenezining asosiy mexanizmini ko'rsating:",
+  "o": [
+   "xolinesteraza fermentining aktivligini pasayishi",
+   "metgemoglobinning hosil bo'lishi",
+   "karboksigemoglobinning hosil bo'lishi",
+   "sitoxromoksidaza fermentining faolligini pasayishi"
+  ],
+  "c": 3,
+  "u": false
+ },
+ {
+  "n": 103,
+  "q": "Davriy tibbiy ko'rik vaqtida neyrosensor karlikni aniqlash uchun eng informativ usulni ko'rsating:",
+  "o": [
+   "otoskopik tekshiruv",
+   "shivirlab gapirishni tekshirish",
+   "audiometriya",
+   "vestibulyar apparatni tekshirish"
+  ],
+  "c": 2,
+  "u": false
+ },
+ {
+  "n": 104,
+  "q": "Fosfororganik pestitsidlardan o'tkir zaharlanishda ko'zda qanday o'zgarishlar kuzatiladi?",
+  "o": [
+   "mioz, akkomodatsiyaning buzilishi",
+   "midriaz, diplopiya",
+   "afakiya, ptoz",
+   "midriaz, ko'zda og'riq"
+  ],
+  "c": 0,
+  "u": false
+ },
+ {
+  "n": 105,
+  "q": "Kimyoviy omillar ta'siridan rivojlanadigan kasb kasalligini ko'rsating:",
+  "o": [
+   "flyuoroz",
+   "qo'rg'oshindan zaharlanish",
+   "asbestoz",
+   "eshitish nervining nevriti"
+  ],
+  "c": 1,
+  "u": true
+ },
+ {
+  "n": 106,
+  "q": "Bemor V., 52 yoshda, kimyo zavodida 18 yildan beri anilin ta'sirida operator bo'lib ishlaydi. Ish vaqtida avariya holati ro'y berdi va u nosozlikni bartaraf qilish ishlarini bajardi. Shundan keyin bemorni umumiy behollik, bosh og'rig'i, bosh aylanishi, ko'ngil aynashi bezovta qildi, bir marta qayt qildi. Tekshirilganda: teri va ko'zga ko'rinadigan shilliq qavatlari ko'kimtir rangda. Yurak tonlari bo'g'iq, puls 120 marta/min, AB 120/70 mm sm ust. Nafas olish chastotasi 20 marta/min. O'pkada vezikulyar nafas. Jigari kattalashgan (Kurlov bo'yicha 12x10x7 sm), palpatsiyada og'riqli. Sizning dastlabki tashxisingiz:",
+  "o": [
+   "oziq-ovqatlardan o'tkir zaharlanish",
+   "virusli gepatit",
+   "anilindan o'tkir zaharlanishning yengil darajasi"
+  ],
+  "c": 2,
+  "u": false
+ },
+ {
+  "n": 107,
+  "q": "Sensibilizatsiyalovchi ta'sirli moddalarning ta'sirida rivojlanmaydigan teri kasalligini ko'rsating:",
+  "o": [
+   "kontakt dermatit",
+   "toksikodermiya",
+   "ekzema",
+   "allergik dermatit"
+  ],
+  "c": 0,
+  "u": false
+ },
+ {
+  "n": 108,
+  "q": "Payvandlash aerozolining tarkibidagi qaysi modda quyish lixoradkasining rivojlanishiga olib keladi?",
+  "o": [
+   "rux aerozoli",
+   "uglerod oksidi",
+   "temir aerozoli",
+   "yuqoridagilarning barchasi"
+  ],
+  "c": 0,
+  "u": false
+ },
+ {
+  "n": 109,
+  "q": "O'simliklar bargini tushiradigan pestitsidlar qanday ataladi?",
+  "o": [
+   "defoliantlar",
+   "zootsidlar",
+   "bakteritsidlar",
+   "insektitsidlar"
+  ],
+  "c": 0,
+  "u": false
+ }
+]

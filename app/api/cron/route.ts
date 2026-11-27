@@ -29,10 +29,11 @@ export async function GET(req: Request) {
   const pul = await moneyNotices().catch((e) => { console.error("pul", e); return 0; });
   const namoz = await prayerNotices().catch((e) => { console.error("namoz", e); return 0; });
   const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
+  const qadam = await stepsNotices().catch((e) => { console.error("qadam", e); return 0; });
   const ehson = await ehsonNotices().catch((e) => { console.error("ehson", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson });
+  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson, qadam });
 }
 export const POST = GET;
 
@@ -372,6 +373,29 @@ async function ehsonNotices() {
       }).catch(() => {});
       n++;
     }
+  }
+  return n;
+}
+
+/** Qadamlar: kechqurun kiritilmagan bo'lsa so'raydi */
+async function stepsNotices() {
+  const t = todayStr();
+  const nm = toMin(hm(new Date()));
+  const users = await sql<{ id: string; steps_ask: string; has: boolean }>`SELECT id, steps_ask,
+    EXISTS (SELECT 1 FROM steps s WHERE s.user_id = users.id AND s.day = ${t}) AS has,
+    EXISTS (SELECT 1 FROM steps s WHERE s.user_id = users.id) AS ever FROM users`;
+  let n = 0;
+  for (const u of users) {
+    const a = toMin(u.steps_ask || "21:15");
+    if (u.has || nm < a || nm > a + 20) continue;
+    if (!(await claim(`qadam:${u.id}:${t}`))) continue;
+    await tg("sendMessage", {
+      chat_id: u.id,
+      parse_mode: "HTML",
+      text: `👟 <b>Bugun necha qadam yurdingiz?</b>\nTelefondagi qadam sanagichga qarab yozing, masalan: <code>qadam 8500</code>`,
+      reply_markup: { inline_keyboard: [[{ text: "📊 Qadamlar", web_app: { url: appUrl() + "/qadamlar" } }]] },
+    }).catch(() => {});
+    n++;
   }
   return n;
 }

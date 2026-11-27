@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { sql } from "@/lib/db";
 import { getUserId } from "@/lib/auth";
 import { addDays, monthName, shortDate, todayStr } from "@/lib/time";
@@ -48,13 +49,14 @@ export default async function Soglik() {
 
   return (
     <main className="wrap">
-      <Header title="Sogʻliq" sub="Vazn · boʻy · uyqu" back="/" />
+      <Header title="Sogʻliq" sub="Vazn · boʻy · uyqu · qadam" back="/" />
 
       <div className="grid2" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
         <div className="glass card" style={{ padding: 14 }}><div className="sub">Vazn</div><div style={{ fontSize: 22, fontWeight: 800 }}>{lastKg ?? "—"}<span className="sub"> kg</span></div></div>
         <div className="glass card" style={{ padding: 14 }}><div className="sub">Boʻy</div><div style={{ fontSize: 22, fontWeight: 800 }}>{cm ?? "—"}<span className="sub"> sm</span></div></div>
         <div className="glass card" style={{ padding: 14 }}><div className="sub">Uyqu</div><div style={{ fontSize: 22, fontWeight: 800 }}>{lastSleep ?? "—"}<span className="sub"> soat</span></div></div>
       </div>
+      <Link href="/qadamlar" className="glass card row" style={{ padding: "12px 16px", borderRadius: 20 }}><span style={{ fontSize: 22 }}>👟</span><span style={{ fontWeight: 700, flex: 1 }}>Qadamlar</span><span className="sub">grafik va hisobot →</span></Link>
       {b && <div className="glass card row" style={{ padding: "12px 16px" }}><span style={{ fontWeight: 700, flex: 1 }}>Tana massasi indeksi (TMI)</span><span style={{ fontWeight: 800 }}>{b}</span><span className="chip">{bmiLabel(b)}</span></div>}
 
       <details className="white" style={{ borderRadius: 24 }} open={!lastKg || !cm}>
