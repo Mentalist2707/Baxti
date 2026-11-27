@@ -19,6 +19,8 @@ export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ ok: false }, { status: 401 });
   const sent = await sendDueReminders();
   const weekly = await maybeWeekly();
+  await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
   return NextResponse.json({ ok: true, sent, weekly });
 }
 export const POST = GET;

@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { addDays, dayOf, hm, shortDate, todayStr } from "@/lib/time";
 import { bolimlar } from "@/lib/queries";
 import { Header, Chip } from "@/components/ui";
@@ -9,7 +9,8 @@ import { addReminder, reminderDone, deleteReminder } from "../../actions";
 const REP: Record<string, string> = { none: "Bir marta", daily: "Har kuni", weekly: "Har hafta" };
 
 export default async function Eslatmalar() {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const t = todayStr();
   const [rows, bl] = await Promise.all([
     sql<{ id: number; text: string; bolim: string | null; remind_at: string; repeat: string }>`SELECT id, text, bolim, remind_at, repeat FROM reminders WHERE user_id = ${uid} AND active ORDER BY remind_at`,

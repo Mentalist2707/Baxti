@@ -1,12 +1,13 @@
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { shortDate } from "@/lib/time";
 import { Header, Seg } from "@/components/ui";
 import Icon from "@/components/Icon";
 import { addGoal, addStep, toggleStep, deleteGoal } from "../../actions";
 
 export default async function Maqsadlar() {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const [goals, steps, habits] = await Promise.all([
     sql<{ id: number; title: string; deadline: string | null }>`SELECT id, title, to_char(deadline,'YYYY-MM-DD') AS deadline FROM goals WHERE user_id = ${uid} ORDER BY done, deadline NULLS LAST, id`,
     sql<{ id: number; goal_id: number; title: string; done: boolean }>`SELECT s.id, s.goal_id, s.title, s.done FROM goal_steps s JOIN goals g ON g.id = s.goal_id WHERE g.user_id = ${uid} ORDER BY s.position, s.id`,

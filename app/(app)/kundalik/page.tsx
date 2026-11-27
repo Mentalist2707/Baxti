@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { monthName, niceDate, todayStr } from "@/lib/time";
 import { Header, Seg } from "@/components/ui";
 import { Face, MOODS } from "@/components/Icon";
@@ -8,7 +8,8 @@ import { saveJournal } from "../../actions";
 const COL: Record<number, string> = { 1: "#FCA5A5", 2: "#FDBA74", 3: "#FDE68A", 4: "#C4B5FD", 5: "#FFFFFF" };
 
 export default async function Kundalik({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const t = todayStr();
   const { day: qd } = await searchParams;
   const day = qd && /^\d{4}-\d{2}-\d{2}$/.test(qd) && qd <= t ? qd : t;

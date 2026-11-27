@@ -1,13 +1,14 @@
 import { notFound } from "next/navigation";
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { bolimlar } from "@/lib/queries";
 import { Header } from "@/components/ui";
 import Icon from "@/components/Icon";
 import { saveNote, deleteNote } from "../../../actions";
 
 export default async function Yozuv({ params }: { params: Promise<{ id: string }> }) {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const { id } = await params;
   const isNew = id === "yangi";
   let note = { id: 0, title: "", body: "", bolim: null as string | null, pinned: false };

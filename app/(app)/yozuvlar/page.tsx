@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { relTime } from "@/lib/time";
 import { Header, Chip } from "@/components/ui";
 import Icon from "@/components/Icon";
@@ -8,7 +8,8 @@ import Icon from "@/components/Icon";
 type Note = { id: number; title: string; body: string; bolim: string | null; pinned: boolean; updated_at: string };
 
 export default async function Yozuvlar({ searchParams }: { searchParams: Promise<{ q?: string; b?: string }> }) {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const { q = "", b } = await searchParams;
   const like = `%${q}%`;
   const [notes, tags, found] = await Promise.all([

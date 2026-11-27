@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { addDays, HAFTA_QISQA, todayStr, weekDays } from "@/lib/time";
 import { streak } from "@/lib/queries";
 import { Header, Seg } from "@/components/ui";
@@ -7,7 +7,8 @@ import Icon, { HABIT_ICONS } from "@/components/Icon";
 import { addHabit, toggleHabit, deleteHabit } from "../../actions";
 
 export default async function Osish() {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const t = todayStr();
   const [habits, logs] = await Promise.all([
     sql<{ id: number; name: string; icon: string; target: string | null }>`SELECT id, name, icon, target FROM habits WHERE user_id = ${uid} AND NOT archived ORDER BY id`,

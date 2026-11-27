@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { monthName, shortDate, som, todayStr } from "@/lib/time";
 import { bolimlar } from "@/lib/queries";
 import { Header, Chip } from "@/components/ui";
@@ -9,7 +9,8 @@ import { addTx, deleteTx, addDebt, closeDebt } from "../../actions";
 const BAR = ["#FFFFFF", "#FDE68A", "#C4B5FD", "#A7F3D0", "#FBCFE8", "rgba(255,255,255,0.35)"];
 
 export default async function Hamyon() {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const t = todayStr();
   const [y, m] = t.split("-").map(Number);
   const first = `${y}-${String(m).padStart(2, "0")}-01`;

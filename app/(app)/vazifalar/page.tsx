@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { addDays, shortDate, todayStr } from "@/lib/time";
 import { bolimlar } from "@/lib/queries";
 import { Header, Seg, CheckBtn, Chip } from "@/components/ui";
@@ -10,7 +10,8 @@ import { addTask, toggleTask, deleteTask } from "../../actions";
 type Task = { id: number; title: string; bolim: string | null; day: string; due_time: string | null; done: boolean };
 
 export default async function Vazifalar({ searchParams }: { searchParams: Promise<{ tab?: string; b?: string }> }) {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const { tab = "bugun", b } = await searchParams;
   const t = todayStr();
   const rows =

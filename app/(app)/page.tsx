@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { addDays, greeting, hm, niceDate, relTime, todayStr } from "@/lib/time";
 import { streak } from "@/lib/queries";
 import { Header, CheckBtn, Chip } from "@/components/ui";
@@ -10,7 +10,8 @@ import { toggleTask, toggleHabit, setMood, moveYesterday } from "../actions";
 type Task = { id: number; title: string; bolim: string | null; due_time: string | null; done: boolean };
 
 export default async function Bugun() {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const t = todayStr();
   const [tasks, habits, logs, rem, journal, overdue] = await Promise.all([
     sql<Task>`SELECT id, title, bolim, to_char(due_time, 'HH24:MI') AS due_time, done FROM tasks WHERE user_id = ${uid} AND due_date = ${t} ORDER BY done, due_time NULLS LAST, id`,

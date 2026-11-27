@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { getUserId } from "@/lib/auth";
 import { bolimlar } from "@/lib/queries";
 import { todayStr } from "@/lib/time";
 import Icon from "@/components/Icon";
@@ -15,7 +15,8 @@ const TYPES = [
 ];
 
 export default async function Qoshish({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
-  const uid = await requireUser();
+  const uid = await getUserId();
+  if (!uid) return null;
   const { type = "vazifa" } = await searchParams;
   const cur = TYPES.find((x) => x.k === type) ?? TYPES[0];
   const bl = await bolimlar(uid);
