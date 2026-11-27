@@ -430,3 +430,22 @@ export async function deleteEhson(fd: FormData) {
   await sql`DELETE FROM ehson WHERE id = ${id(fd)} AND user_id = ${uid}`;
   revalidatePath("/", "layout");
 }
+
+/* ---------- Muhim sanalar ---------- */
+export async function addDate(fd: FormData) {
+  const uid = await requireUser();
+  const title = s(fd, "title"), day = s(fd, "day");
+  if (!title || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+  await sql`INSERT INTO important_dates (user_id, title, day, yearly, emoji) VALUES (${uid}, ${title}, ${day}, ${s(fd, "yearly") === "on"}, ${s(fd, "emoji") || "📌"})`;
+  revalidatePath("/", "layout");
+}
+export async function deleteDate(fd: FormData) {
+  const uid = await requireUser();
+  await sql`DELETE FROM important_dates WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/", "layout");
+}
+export async function toggleDateRemind(fd: FormData) {
+  const uid = await requireUser();
+  await sql`UPDATE important_dates SET remind = NOT remind WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/", "layout");
+}

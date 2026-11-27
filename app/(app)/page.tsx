@@ -8,6 +8,7 @@ import Icon, { Face, MOODS } from "@/components/Icon";
 import { prayerTimes, nextPrayer } from "@/lib/prayer";
 import { toggleTask, toggleHabit, setMood, moveYesterday, addEhsonAction } from "../actions";
 import { forecast, listBooks } from "@/lib/books";
+import { leftText, listDates } from "@/lib/dates";
 
 type Task = { id: number; title: string; bolim: string | null; due_time: string | null; done: boolean };
 
@@ -22,6 +23,7 @@ export default async function Bugun() {
     (SELECT zikr_hourly FROM users WHERE id = ${uid}) AS need`;
   const [hl] = await sql<{ kg: string | null; sleep: string | null; region: string; pon: boolean }>`SELECT (SELECT kg FROM weights WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS kg, (SELECT hours FROM sleeps WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS sleep, prayer_region AS region, prayer_on AS pon FROM users WHERE id = ${uid}`;
   const [ex] = await sql<{ done: boolean }>`SELECT EXISTS (SELECT 1 FROM ehson WHERE user_id = ${uid} AND day = ${t}) AS done`;
+  const nextDates = (await listDates(uid, t)).filter((d) => d.left >= 0).slice(0, 2);
   const book = (await listBooks(uid)).find((b) => b.status === "reading");
   const bf = book ? forecast(book, t) : null;
   const [ims] = await sql<{ n: number }>`SELECT COUNT(*)::int AS n FROM exam_subjects WHERE user_id = ${uid}`;
@@ -147,6 +149,17 @@ export default async function Bugun() {
         </Link>
         {!ex.done && <form action={addEhsonAction}><button type="submit" className="pill" style={{ background: "linear-gradient(135deg,#7E22CE,#DB2777)", color: "#fff" }}>Qildim</button></form>}
       </div>
+
+      <Link href="/sanalar" className="glass card" style={{ padding: "12px 14px", borderRadius: 20 }}>
+        <div className="between"><span className="sub">⏳ Muhim sanalar</span><span style={{ fontWeight: 800 }}>→</span></div>
+        {nextDates.length === 0 ? <div className="small mu" style={{ marginTop: 4 }}>Tugʻilgan kun, imtihon, safar — sanalarni qoʻshing</div> : nextDates.map((d) => (
+          <div key={d.id} className="row" style={{ gap: 10, marginTop: 6 }}>
+            <span style={{ fontSize: 20 }}>{d.emoji}</span>
+            <span style={{ flex: 1, fontWeight: 700, fontSize: 15 }}>{d.title}</span>
+            <span style={{ fontWeight: 800, color: d.left <= 7 ? "#FDE68A" : undefined }}>{leftText(d.left)}</span>
+          </div>
+        ))}
+      </Link>
 
       <div className="grid2">
         <Link href="/kitoblar" className="glass card" style={{ padding: 14 }}>

@@ -5,6 +5,7 @@ import { DAILY_N } from "@/lib/rus";
 import { monthBounds, monthStats } from "@/lib/health";
 import { NAMES, prayerTimes } from "@/lib/prayer";
 import { dayTotal, monthCats } from "@/lib/money";
+import { listDates } from "@/lib/dates";
 import { EHSON_HOURS, ehsonDone, ehsonStats } from "@/lib/ehson";
 import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
 
@@ -29,10 +30,11 @@ export async function GET(req: Request) {
   const pul = await moneyNotices().catch((e) => { console.error("pul", e); return 0; });
   const namoz = await prayerNotices().catch((e) => { console.error("namoz", e); return 0; });
   const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
+  const sana = await dateNotices().catch((e) => { console.error("sana", e); return 0; });
   const ehson = await ehsonNotices().catch((e) => { console.error("ehson", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson });
+  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson, sana });
 }
 export const POST = GET;
 
@@ -372,6 +374,28 @@ async function ehsonNotices() {
       }).catch(() => {});
       n++;
     }
+  }
+  return n;
+}
+
+/** Muhim sanalar: 7 kun, 1 kun oldin va o'sha kuni 08:30 da eslatadi */
+async function dateNotices() {
+  const t = todayStr();
+  const nm = toMin(hm(new Date()));
+  if (nm < toMin("08:30") || nm > toMin("09:00")) return 0;
+  const users = await sql<{ id: string }>`SELECT DISTINCT user_id::text AS id FROM important_dates UNION SELECT DISTINCT user_id::text FROM exam_subjects WHERE exam_date IS NOT NULL`;
+  let n = 0;
+  for (const u of users) {
+    const due = (await listDates(u.id, t)).filter((d) => d.remind && [0, 1, 7].includes(d.left));
+    if (!due.length || !(await claim(`sana:${u.id}:${t}`))) continue;
+    const lines = due.map((d) => `${d.emoji} <b>${esc(d.title)}</b> — ${d.left === 0 ? "bugun!" : d.left === 1 ? "ertaga" : "7 kundan keyin"}${d.years ? ` (${d.years} yil)` : ""}`).join("\n");
+    await tg("sendMessage", {
+      chat_id: u.id,
+      parse_mode: "HTML",
+      text: `⏳ <b>Muhim sanalar</b>\n\n${lines}`,
+      reply_markup: { inline_keyboard: [[{ text: "📅 Barcha sanalar", web_app: { url: appUrl() + "/sanalar" } }]] },
+    }).catch(() => {});
+    n++;
   }
   return n;
 }
