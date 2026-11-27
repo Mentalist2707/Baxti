@@ -12,6 +12,7 @@ export default async function Yozuvlar({ searchParams }: { searchParams: Promise
   if (!uid) return null;
   const { q = "", b } = await searchParams;
   const like = `%${q}%`;
+  const [rusDue] = await sql<{ n: number; total: number }>`SELECT COUNT(*) FILTER (WHERE next_review <= CURRENT_DATE)::int AS n, COUNT(*)::int AS total FROM words WHERE user_id = ${uid}`;
   const [notes, tags, found] = await Promise.all([
     sql<Note>`SELECT id, title, body, bolim, pinned, updated_at FROM notes WHERE user_id = ${uid}
       AND (${q} = '' OR title ILIKE ${like} OR body ILIKE ${like} OR bolim ILIKE ${like})
@@ -38,6 +39,16 @@ export default async function Yozuvlar({ searchParams }: { searchParams: Promise
           <Link href="/yozuvlar" className={"pill" + (!b ? " on" : "")}>Hammasi</Link>
           {tags.map((t) => <Link key={t.bolim} href={`/yozuvlar?b=${encodeURIComponent(t.bolim)}`} className={"pill" + (b === t.bolim ? " on" : "")}>{t.bolim} · {t.n}</Link>)}
         </div>
+      )}
+      {!q && (!b || /rus/i.test(b)) && (
+        <Link href="/rus" className="white row" style={{ borderRadius: 22, padding: "14px 16px", gap: 14 }}>
+          <span style={{ width: 46, height: 46, borderRadius: 15, background: "linear-gradient(135deg,#7E22CE,#DB2777)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="lang" size={24} sw={2.1} /></span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 16, fontWeight: 800, color: "#4C1D95" }}>Rus tili — soʻz oʻyinlari</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-mu)" }}>{rusDue.total ? (rusDue.n ? `${rusDue.n} ta soʻzni takrorlash vaqti keldi` : `${rusDue.total} ta soʻz · bugun takrorlandi`) : "10 ta eng kerakli soʻzdan boshlang"}</div>
+          </div>
+          <span style={{ color: "#7E22CE", fontWeight: 800 }}>→</span>
+        </Link>
       )}
       {tags.length === 0 && <div className="small mu" style={{ margin: "-6px 4px 0" }}>Boʻlimlar siz yozganingizdan oʻzi paydo boʻladi.</div>}
 

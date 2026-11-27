@@ -230,3 +230,26 @@ export async function logout() {
   (await cookies()).delete(COOKIE);
   redirect("/");
 }
+
+/* ---------- Rus tili lug'ati ---------- */
+export async function reviewWord(wordId: string | number, ok: boolean) {
+  const uid = await requireUser();
+  const { INTERVAL } = await import("@/lib/words");
+  const [w] = await sql<{ box: number }>`SELECT box FROM words WHERE id = ${wordId} AND user_id = ${uid}`;
+  if (!w) return;
+  const box = ok ? Math.min(w.box + 1, INTERVAL.length - 1) : 0;
+  const next = addDays(todayStr(), ok ? INTERVAL[box] : 0);
+  await sql`UPDATE words SET box = ${box}, next_review = ${next}, correct = correct + ${ok ? 1 : 0}, wrong = wrong + ${ok ? 0 : 1} WHERE id = ${wordId} AND user_id = ${uid}`;
+}
+export async function addWord(fd: FormData) {
+  const uid = await requireUser();
+  const ru = s(fd, "ru"), uz = s(fd, "uz");
+  if (!ru || !uz) return;
+  await sql`INSERT INTO words (user_id, ru, uz, level) VALUES (${uid}, ${ru}, ${uz}, 99) ON CONFLICT (user_id, ru) DO UPDATE SET uz = EXCLUDED.uz`;
+  revalidatePath("/rus");
+}
+export async function deleteWord(fd: FormData) {
+  const uid = await requireUser();
+  await sql`DELETE FROM words WHERE id = ${id(fd)} AND user_id = ${uid}`;
+  revalidatePath("/rus");
+}

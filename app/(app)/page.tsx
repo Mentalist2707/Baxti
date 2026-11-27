@@ -13,6 +13,7 @@ export default async function Bugun() {
   const uid = await getUserId();
   if (!uid) return null;
   const t = todayStr();
+  const [rus] = await sql<{ n: number }>`SELECT COUNT(*)::int AS n FROM words WHERE user_id = ${uid} AND next_review <= ${t}`;
   const [tasks, habits, logs, rem, journal, overdue] = await Promise.all([
     sql<Task>`SELECT id, title, bolim, to_char(due_time, 'HH24:MI') AS due_time, done FROM tasks WHERE user_id = ${uid} AND due_date = ${t} ORDER BY done, due_time NULLS LAST, id`,
     sql<{ id: number; name: string; icon: string }>`SELECT id, name, icon FROM habits WHERE user_id = ${uid} AND NOT archived ORDER BY id`,
@@ -89,6 +90,17 @@ export default async function Bugun() {
             <div className="small mu">Keyingi eslatma · {relTime(next.remind_at)}</div>
           </div>
           <span style={{ fontSize: 20, fontWeight: 800 }}>{hm(next.remind_at)}</span>
+        </Link>
+      )}
+
+      {rus.n > 0 && (
+        <Link href="/rus" className="glass card row" style={{ padding: "12px 14px", borderRadius: 20 }}>
+          <span style={{ width: 40, height: 40, borderRadius: 13, background: "#fff", color: "#7E22CE", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="lang" size={20} sw={2.2} /></span>
+          <div style={{ flex: 1 }}>
+            <div style={{ fontSize: 15, fontWeight: 700 }}>Rus tili: {rus.n} ta soʻz</div>
+            <div className="small mu">Takrorlash vaqti keldi · 2 daqiqa</div>
+          </div>
+          <span style={{ fontWeight: 800 }}>→</span>
         </Link>
       )}
 
