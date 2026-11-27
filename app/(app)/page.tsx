@@ -5,6 +5,7 @@ import { addDays, greeting, hm, niceDate, relTime, todayStr } from "@/lib/time";
 import { streak } from "@/lib/queries";
 import { Header, CheckBtn, Chip } from "@/components/ui";
 import Icon, { Face, MOODS } from "@/components/Icon";
+import { prayerTimes, nextPrayer } from "@/lib/prayer";
 import { toggleTask, toggleHabit, setMood, moveYesterday } from "../actions";
 
 type Task = { id: number; title: string; bolim: string | null; due_time: string | null; done: boolean };
@@ -18,6 +19,9 @@ export default async function Bugun() {
     COALESCE((SELECT SUM(l.count) FROM zikr_logs l JOIN zikrs z ON z.id = l.zikr_id WHERE z.user_id = ${uid} AND l.day = ${t}),0)::int AS today,
     COALESCE((SELECT SUM(h.count) FROM zikr_hour h JOIN zikrs z ON z.id = h.zikr_id WHERE z.user_id = ${uid} AND h.hour = date_trunc('hour', now())),0)::int AS hour,
     (SELECT zikr_hourly FROM users WHERE id = ${uid}) AS need`;
+  const [hl] = await sql<{ kg: string | null; sleep: string | null; region: string; pon: boolean }>`SELECT (SELECT kg FROM weights WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS kg, (SELECT hours FROM sleeps WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS sleep, prayer_region AS region, prayer_on AS pon FROM users WHERE id = ${uid}`;
+  const ptimes = hl?.pon ? await prayerTimes(hl.region, t).catch(() => null) : null;
+  const np = ptimes ? nextPrayer(ptimes, hm(new Date())) : null;
   const [tasks, habits, logs, rem, journal, overdue] = await Promise.all([
     sql<Task>`SELECT id, title, bolim, to_char(due_time, 'HH24:MI') AS due_time, done FROM tasks WHERE user_id = ${uid} AND due_date = ${t} ORDER BY done, due_time NULLS LAST, id`,
     sql<{ id: number; name: string; icon: string }>`SELECT id, name, icon FROM habits WHERE user_id = ${uid} AND NOT archived ORDER BY id`,
@@ -96,6 +100,19 @@ export default async function Bugun() {
           <span style={{ fontSize: 20, fontWeight: 800 }}>{hm(next.remind_at)}</span>
         </Link>
       )}
+
+      <div className="grid2">
+        <Link href="/soglik" className="glass card" style={{ padding: 14 }}>
+          <div className="sub">Sogʻliq</div>
+          <div style={{ fontSize: 15, fontWeight: 800, marginTop: 4 }}>{hl?.kg ? `${Number(hl.kg)} kg` : "Vazn —"}</div>
+          <div className="small mu">{hl?.sleep ? `Uyqu: ${Number(hl.sleep)} soat` : "Uyqu kiritilmagan"}</div>
+        </Link>
+        <Link href="/zikr" className="glass card" style={{ padding: 14 }}>
+          <div className="sub">🕌 Keyingi namoz</div>
+          <div style={{ fontSize: 15, fontWeight: 800, marginTop: 4 }}>{np ? `${np.name} ${np.time}` : ptimes ? `Bomdod ${ptimes.bomdod}` : "—"}</div>
+          <div className="small mu">{hl?.region ?? "Toshkent"}</div>
+        </Link>
+      </div>
 
       <Link href="/zikr" className="glass card row" style={{ padding: "12px 14px", borderRadius: 20 }}>
         <span style={{ width: 40, height: 40, borderRadius: 13, background: "#fff", color: "#7E22CE", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="moon" size={20} sw={2.2} /></span>

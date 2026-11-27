@@ -6,7 +6,9 @@ import { ensureZikr, hourTotal, zikrSettings, zikrToday } from "@/lib/zikr";
 import { Header, Seg } from "@/components/ui";
 import Icon from "@/components/Icon";
 import Tasbeh from "@/components/Tasbeh";
-import { addZikr, deleteZikr, saveZikrHourly, updateZikrTarget } from "../../actions";
+import { addZikr, deleteZikr, savePrayer, saveZikrHourly, updateZikrTarget } from "../../actions";
+import { NAMES, REGIONS, prayerTimes } from "@/lib/prayer";
+import { hm } from "@/lib/time";
 
 type P = "bugun" | "hafta" | "oy";
 
@@ -28,6 +30,9 @@ export default async function ZikrPage({ searchParams }: { searchParams: Promise
     sql<{ h: number; total: number }>`SELECT EXTRACT(HOUR FROM (h.hour AT TIME ZONE 'Asia/Tashkent'))::int AS h, SUM(h.count)::int AS total FROM zikr_hour h JOIN zikrs z ON z.id = h.zikr_id WHERE z.user_id = ${uid} AND (h.hour AT TIME ZONE 'Asia/Tashkent')::date = ${t} GROUP BY 1 ORDER BY 1`,
     sql<{ day: string; total: number }>`SELECT to_char(l.day,'YYYY-MM-DD') AS day, SUM(l.count)::int AS total FROM zikr_logs l JOIN zikrs z ON z.id = l.zikr_id WHERE z.user_id = ${uid} AND l.day BETWEEN ${from} AND ${t} GROUP BY l.day ORDER BY l.day`,
   ]);
+  const [pr] = await sql<{ prayer_region: string; prayer_on: boolean }>`SELECT prayer_region, prayer_on FROM users WHERE id = ${uid}`;
+  const times = await prayerTimes(pr?.prayer_region ?? "Toshkent", t).catch(() => null);
+  const nowHm = hm(new Date());
   const grand = report.reduce((a, r) => a + r.total, 0);
   const max = Math.max(1, ...report.map((r) => r.total));
   const hMap = new Map(hours.map((h) => [h.h, h.total]));
@@ -98,6 +103,31 @@ export default async function ZikrPage({ searchParams }: { searchParams: Promise
             </div>
           </>
         )}
+      </section>
+
+      <section className="glass card">
+        <div className="between" style={{ marginBottom: 10 }}>
+          <h2 className="h2">🕌 Namoz vaqtlari</h2>
+          <span className="sub">{pr?.prayer_region}</span>
+        </div>
+        {times ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 6 }}>
+            {NAMES.map(([k, n]) => {
+              const past = times[k] <= nowHm;
+              return (
+                <div key={k} style={{ borderRadius: 12, padding: "8px 2px", textAlign: "center", background: past ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.22)" }}>
+                  <div style={{ fontSize: 11, fontWeight: 600, opacity: 0.85 }}>{n}</div>
+                  <div style={{ fontSize: 15, fontWeight: 800 }}>{times[k]}</div>
+                </div>
+              );
+            })}
+          </div>
+        ) : <div className="empty">Vaqtlarni yuklab boʻlmadi.</div>}
+        <form action={savePrayer} style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+          <select name="region" defaultValue={pr?.prayer_region ?? "Toshkent"} className="field">{REGIONS.map((r) => <option key={r} value={r} style={{ color: "#000" }}>{r}</option>)}</select>
+          <label className="row" style={{ gap: 8, fontWeight: 600 }}><input type="checkbox" name="on" defaultChecked={pr?.prayer_on ?? true} style={{ width: 20, height: 20 }} /> Namoz vaqti kirganda botdan eslatma (jumada juma namozi haqida ham)</label>
+          <button type="submit" className="btn">Saqlash</button>
+        </form>
       </section>
 
       <details className="glass" style={{ borderRadius: 22 }}>

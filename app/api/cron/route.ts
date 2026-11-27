@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { appUrl, esc, openAppButton, tg } from "@/lib/telegram";
 import { DAILY_N } from "@/lib/rus";
+import { monthBounds, monthStats } from "@/lib/health";
+import { NAMES, prayerTimes } from "@/lib/prayer";
 import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -21,10 +23,12 @@ export async function GET(req: Request) {
   const sent = await sendDueReminders();
   const weekly = await maybeWeekly();
   const zikr = await zikrNotices().catch((e) => { console.error("zikr", e); return 0; });
+  const health = await healthNotices().catch((e) => { console.error("health", e); return 0; });
+  const namoz = await prayerNotices().catch((e) => { console.error("namoz", e); return 0; });
   const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly, rus, zikr });
+  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz });
 }
 export const POST = GET;
 
@@ -195,6 +199,87 @@ async function zikrNotices() {
         }).catch(() => {});
         n++;
       }
+    }
+  }
+  return n;
+}
+
+async function claim(key: string) {
+  const c = await sql`INSERT INTO app_state (key, value) VALUES (${key}, '1') ON CONFLICT DO NOTHING RETURNING key`;
+  return c.length > 0;
+}
+const toMin = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5));
+
+/** Sog'liq: har kuni uyqu so'rash, haftada bir vazn so'rash, oy boshida solishtirma */
+async function healthNotices() {
+  const t = todayStr();
+  const now = hm(new Date());
+  const nm = toMin(now);
+  const wd = weekdayIndex(t);
+  const users = await sql<{ id: string; sleep_ask: string; weight_day: number }>`SELECT id, sleep_ask, weight_day FROM users`;
+  let n = 0;
+  for (const u of users) {
+    const d = nm - toMin(u.sleep_ask);
+    if (d >= 0 && d <= 30 && (await claim(`asks:${u.id}:${t}`))) {
+      const has = await sql`SELECT 1 FROM sleeps WHERE user_id = ${u.id} AND day = ${t}`;
+      if (!has.length) {
+        await tg("sendMessage", {
+          chat_id: u.id,
+          text: "😴 Kecha necha soat uxladingiz?",
+          reply_markup: { inline_keyboard: [[4, 5, 6, 7].map((h) => ({ text: `${h}`, callback_data: `sleep:${h}` })), [8, 9, 10, 11].map((h) => ({ text: `${h}`, callback_data: `sleep:${h}` })), [{ text: "Boshqa — yozib yuboring: uyqu 6.5", callback_data: "noop" }]] },
+        }).catch(() => {});
+        n++;
+      }
+    }
+    if (wd === u.weight_day && nm >= toMin("08:00") && nm <= toMin("08:30") && (await claim(`askw:${u.id}:${t}`))) {
+      await tg("sendMessage", { chat_id: u.id, parse_mode: "HTML", text: "⚖️ <b>Haftalik vazn kuni!</b>\nTarozida tortilib, natijani shu yerga yozing, masalan: <code>72.5</code>\nBoʻyingiz oʻzgargan boʻlsa: <code>boʻy 178</code>" }).catch(() => {});
+      n++;
+    }
+    if (t.endsWith("-01") && nm >= toMin("09:00") && nm <= toMin("09:30") && (await claim(`healthm:${u.id}:${t}`))) {
+      const [c0, c1] = monthBounds(t, 1), [p0, p1] = monthBounds(t, 2);
+      const cur = await monthStats(u.id, c0, c1), prev = await monthStats(u.id, p0, p1);
+      if (cur.nights || cur.wLast != null) {
+        const fmt = (a: number | null, b: number | null, unit: string) => (a == null ? "—" : `${a} ${unit}${b != null ? ` (${a - b >= 0 ? "+" : ""}${Math.round((a - b) * 10) / 10})` : ""}`);
+        await tg("sendMessage", {
+          chat_id: u.id,
+          parse_mode: "HTML",
+          text: `📅 <b>Oylik sogʻliq hisoboti</b>\n(oldingi oy bilan solishtirganda)\n\n😴 Oʻrtacha uyqu: <b>${fmt(cur.sleepAvg, prev.sleepAvg, "soat")}</b>\n🌙 6 soatdan kam tunlar: <b>${cur.short}</b> (oldin ${prev.short})\n⚖️ Vazn: <b>${fmt(cur.wLast, prev.wLast, "kg")}</b>`,
+          reply_markup: { inline_keyboard: [[{ text: "📊 Batafsil", web_app: { url: appUrl() + "/soglik" } }]] },
+        }).catch(() => {});
+        n++;
+      }
+    }
+  }
+  return n;
+}
+
+/** Namoz vaqti kirganda eslatma; juma kuni 10:30 da juma namozi haqida */
+async function prayerNotices() {
+  const t = todayStr();
+  const now = hm(new Date());
+  const nm = toMin(now);
+  const users = await sql<{ id: string; prayer_region: string }>`SELECT id, prayer_region FROM users WHERE prayer_on`;
+  let n = 0;
+  for (const u of users) {
+    const times = await prayerTimes(u.prayer_region, t);
+    if (!times) continue;
+    const friday = weekdayIndex(t) === 5;
+    for (const [k, name] of NAMES) {
+      const d = nm - toMin(times[k]);
+      if (d < 0 || d > 10) continue;
+      if (!(await claim(`namoz:${u.id}:${t}:${k}`))) continue;
+      const label = friday && k === "peshin" ? "Juma namozi vaqti" : `${name} namozi vaqti kirdi`;
+      await tg("sendMessage", { chat_id: u.id, parse_mode: "HTML", text: `🕌 <b>${label}</b> — ${times[k]}\n<i>${esc(u.prayer_region)}</i>` }).catch(() => {});
+      n++;
+    }
+    if (friday && nm >= toMin("10:30") && nm <= toMin("11:00") && (await claim(`juma:${u.id}:${t}`))) {
+      await tg("sendMessage", {
+        chat_id: u.id,
+        parse_mode: "HTML",
+        text: `🕌 <b>Bugun Juma muborak!</b>\n\nJuma namozi peshin vaqtida — <b>${times.peshin}</b> (${esc(u.prayer_region)}).\n\n• Gʻusl qilish, toza kiyim, xushboʻy\n• Masjidga ertaroq borish\n• Kahf surasini oʻqish\n• Salovotni koʻpaytirish: <i>Allohumma solli ala Muhammad</i>`,
+        reply_markup: { inline_keyboard: [[{ text: "📿 Salovot aytish", web_app: { url: appUrl() + "/zikr" } }]] },
+      }).catch(() => {});
+      n++;
     }
   }
   return n;

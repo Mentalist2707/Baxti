@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { upsertUser } from "@/lib/auth";
-import { esc, openAppButton, tg } from "@/lib/telegram";
+import { appUrl, esc, openAppButton, tg } from "@/lib/telegram";
 import { todayStr } from "@/lib/time";
 import { addWords, DAILY_N, parseWordLines, stockLeft } from "@/lib/rus";
+import { bmi, bmiLabel, parseHealth, saveHeight, saveSleep, saveWeight } from "@/lib/health";
 
 type Update = {
   message?: { chat: { id: number }; from?: { id: number; first_name?: string; username?: string }; text?: string };
@@ -41,6 +42,22 @@ async function onMessage(m: { chat: { id: number }; from: { id: number; first_na
     await tg("sendMessage", { chat_id: m.chat.id, text: "Buyruq: /start", reply_markup: { inline_keyboard: [[openAppButton()]] } });
     return;
   }
+  let h = parseHealth(text);
+  if (!h && /^\d{2,3}([.,]\d)?$/.test(text)) {
+    const asked = await sql`SELECT 1 FROM app_state WHERE key = ${`askw:${m.from.id}:${todayStr()}`}`;
+    if (asked.length) h = { kind: "weight", value: Number(text.replace(",", ".")) };
+  }
+  if (h) {
+    const ok = h.kind === "weight" ? await saveWeight(m.from.id, h.value) : h.kind === "sleep" ? await saveSleep(m.from.id, h.value) : await saveHeight(m.from.id, h.value);
+    let reply = ok ? (h.kind === "weight" ? `⚖️ Vazn saqlandi: ${h.value} kg` : h.kind === "sleep" ? `😴 Uyqu saqlandi: ${h.value} soat` : `📏 Boʻy saqlandi: ${h.value} sm`) : "Qiymat notoʻgʻri koʻrinadi, qayta yozing.";
+    if (ok && h.kind !== "sleep") {
+      const [u] = await sql<{ height_cm: string | null; kg: string | null }>`SELECT height_cm, (SELECT kg FROM weights WHERE user_id = ${m.from.id} ORDER BY day DESC LIMIT 1) AS kg FROM users WHERE id = ${m.from.id}`;
+      const b = bmi(u?.kg ? Number(u.kg) : null, u?.height_cm ? Number(u.height_cm) : null);
+      if (b) reply += `\nTMI: ${b} — ${bmiLabel(b)}`;
+    }
+    await tg("sendMessage", { chat_id: m.chat.id, text: reply, reply_markup: { inline_keyboard: [[{ text: "📊 Sogʻliq", web_app: { url: appUrl() + "/soglik" } }]] } });
+    return;
+  }
   const pairs = parseWordLines(text);
   const lines = text.split(/\r?\n/).filter((l) => l.trim()).length;
   if (pairs.length && pairs.length >= Math.ceil(lines / 2)) {
@@ -63,7 +80,7 @@ async function onMessage(m: { chat: { id: number }; from: { id: number; first_na
 
 async function onCallback(q: NonNullable<Update["callback_query"]>) {
   const [kind, idStr] = (q.data || "").split(":");
-  const id = Number(idStr);
+  const id = Number((idStr || "").replace(",", "."));
   const uid = q.from.id;
   let answer = "";
   if (kind === "rdone") {
@@ -72,6 +89,9 @@ async function onCallback(q: NonNullable<Update["callback_query"]>) {
   } else if (kind === "rsnooze") {
     await sql`UPDATE reminders SET remind_at = now() + interval '10 minutes', active = true WHERE id = ${id} AND user_id = ${uid}`;
     answer = "10 daqiqadan keyin yana eslataman ⏰";
+  } else if (kind === "sleep") {
+    await saveSleep(uid, id);
+    answer = `😴 ${id} soat — saqlandi`;
   } else if (kind === "task") {
     await sql`UPDATE tasks SET done = true, done_at = now() WHERE id = ${id} AND user_id = ${uid}`;
     answer = "Vazifa bajarildi ✅";

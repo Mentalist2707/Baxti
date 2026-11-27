@@ -297,3 +297,33 @@ export async function saveZikrHourly(fd: FormData) {
   await sql`UPDATE users SET zikr_hourly = ${Math.min(10000, num(fd, "need"))}, zikr_from = ${from}, zikr_to = ${to} WHERE id = ${uid}`;
   revalidatePath("/zikr");
 }
+
+/* ---------- Sog'liq ---------- */
+export async function saveHealth(fd: FormData) {
+  const uid = await requireUser();
+  const { saveWeight, saveSleep, saveHeight } = await import("@/lib/health");
+  const f = (k: string) => Number(s(fd, k).replace(",", ".")) || 0;
+  const day = s(fd, "day") || todayStr();
+  if (f("kg")) await saveWeight(uid, f("kg"), day);
+  if (f("sleep")) await saveSleep(uid, f("sleep"), day);
+  if (f("cm")) await saveHeight(uid, f("cm"));
+  revalidatePath("/soglik");
+  revalidatePath("/");
+}
+export async function saveHealthSettings(fd: FormData) {
+  const uid = await requireUser();
+  const wd = Math.min(6, Math.max(0, num(fd, "weight_day")));
+  const ask = /^\d{2}:\d{2}$/.test(s(fd, "sleep_ask")) ? s(fd, "sleep_ask") : "08:00";
+  await sql`UPDATE users SET weight_day = ${wd}, sleep_ask = ${ask} WHERE id = ${uid}`;
+  revalidatePath("/soglik");
+}
+
+/* ---------- Namoz ---------- */
+export async function savePrayer(fd: FormData) {
+  const uid = await requireUser();
+  const { REGIONS } = await import("@/lib/prayer");
+  const region = REGIONS.includes(s(fd, "region")) ? s(fd, "region") : "Toshkent";
+  await sql`UPDATE users SET prayer_region = ${region}, prayer_on = ${s(fd, "on") === "on"} WHERE id = ${uid}`;
+  revalidatePath("/zikr");
+  revalidatePath("/");
+}
