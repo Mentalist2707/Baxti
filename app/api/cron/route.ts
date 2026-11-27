@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { esc, openAppButton, tg } from "@/lib/telegram";
+import { DAILY_N } from "@/lib/rus";
 import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +20,10 @@ export async function GET(req: Request) {
   if (!authorized(req)) return NextResponse.json({ ok: false }, { status: 401 });
   const sent = await sendDueReminders();
   const weekly = await maybeWeekly();
+  const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly });
+  return NextResponse.json({ ok: true, sent, weekly, rus });
 }
 export const POST = GET;
 
@@ -105,4 +107,43 @@ async function weeklyText(uid: number, from: string, to: string): Promise<string
   goals.forEach((g) => lines.push(`Maqsad: ${esc(g.title)} — <b>${g.pct}%</b>`));
   if (!lines.length) return null;
   return `📊 <b>Haftalik xulosa</b> · ${from.slice(8)}.${from.slice(5, 7)} – ${to.slice(8)}.${to.slice(5, 7)}\n\n${lines.join("\n")}${tip}`;
+}
+
+/** Rus tili: 09:00 dan keyin zaxira 2 kunga yetmasa ogohlantiradi; 20:00 dan keyin bugungi 10 so'z bajarilmagan bo'lsa eslatadi */
+async function rusNotices() {
+  const t = todayStr();
+  const h = hourNow();
+  let n = 0;
+  if (h >= 9) {
+    const low = await sql<{ user_id: string; left: number }>`
+      SELECT user_id, COUNT(*) FILTER (WHERE introduced IS NULL)::int AS left FROM words GROUP BY user_id
+      HAVING COUNT(*) FILTER (WHERE introduced IS NULL) < ${DAILY_N * 2}`;
+    for (const u of low) {
+      const c = await sql`INSERT INTO app_state (key, value) VALUES (${`ruslow:${u.user_id}:${t}`}, '1') ON CONFLICT DO NOTHING RETURNING key`;
+      if (!c.length) continue;
+      const days = Math.floor(u.left / DAILY_N);
+      await tg("sendMessage", {
+        chat_id: u.user_id,
+        parse_mode: "HTML",
+        text: `🇷🇺 <b>Rus tili:</b> zaxirada ${u.left} ta soʻz qoldi — ${days === 0 ? "ertaga yangi soʻz yoʻq" : days + " kunga yetadi"}.\n\nYangi soʻzlarni shu yerga yuboring, har qatorga bittadan:\n<code>книга - kitob\nокно - deraza</code>`,
+      }).catch(() => {});
+      n++;
+    }
+  }
+  if (h >= 20) {
+    const pending = await sql<{ user_id: string }>`
+      SELECT DISTINCT w.user_id FROM words w
+      WHERE NOT EXISTS (SELECT 1 FROM rus_daily d WHERE d.user_id = w.user_id AND d.day = ${t} AND d.passed)`;
+    for (const u of pending) {
+      const c = await sql`INSERT INTO app_state (key, value) VALUES (${`rusdaily:${u.user_id}:${t}`}, '1') ON CONFLICT DO NOTHING RETURNING key`;
+      if (!c.length) continue;
+      await tg("sendMessage", {
+        chat_id: u.user_id,
+        text: "🇷🇺 Bugungi 10 ta rus soʻzi hali bajarilmadi. 2–3 daqiqa vaqt ketadi 💪",
+        reply_markup: { inline_keyboard: [[openAppButton("Boshlash")]] },
+      }).catch(() => {});
+      n++;
+    }
+  }
+  return n;
 }

@@ -13,7 +13,7 @@ export default async function Bugun() {
   const uid = await getUserId();
   if (!uid) return null;
   const t = todayStr();
-  const [rus] = await sql<{ n: number }>`SELECT COUNT(*)::int AS n FROM words WHERE user_id = ${uid} AND next_review <= ${t}`;
+  const [rus] = await sql<{ n: number; passed: boolean | null }>`SELECT COUNT(*) FILTER (WHERE introduced IS NOT NULL AND next_review <= ${t})::int AS n, (SELECT passed FROM rus_daily WHERE user_id = ${uid} AND day = ${t}) AS passed FROM words WHERE user_id = ${uid}`;
   const [tasks, habits, logs, rem, journal, overdue] = await Promise.all([
     sql<Task>`SELECT id, title, bolim, to_char(due_time, 'HH24:MI') AS due_time, done FROM tasks WHERE user_id = ${uid} AND due_date = ${t} ORDER BY done, due_time NULLS LAST, id`,
     sql<{ id: number; name: string; icon: string }>`SELECT id, name, icon FROM habits WHERE user_id = ${uid} AND NOT archived ORDER BY id`,
@@ -93,16 +93,14 @@ export default async function Bugun() {
         </Link>
       )}
 
-      {rus.n > 0 && (
-        <Link href="/rus" className="glass card row" style={{ padding: "12px 14px", borderRadius: 20 }}>
-          <span style={{ width: 40, height: 40, borderRadius: 13, background: "#fff", color: "#7E22CE", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="lang" size={20} sw={2.2} /></span>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 15, fontWeight: 700 }}>Rus tili: {rus.n} ta soʻz</div>
-            <div className="small mu">Takrorlash vaqti keldi · 2 daqiqa</div>
-          </div>
-          <span style={{ fontWeight: 800 }}>→</span>
-        </Link>
-      )}
+      <Link href="/rus" className="glass card row" style={{ padding: "12px 14px", borderRadius: 20 }}>
+        <span style={{ width: 40, height: 40, borderRadius: 13, background: "#fff", color: "#7E22CE", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="lang" size={20} sw={2.2} /></span>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 15, fontWeight: 700 }}>Rus tili</div>
+          <div className="small mu">{rus.passed ? "Bugungi 10 soʻz ✓" : "Bugungi 10 soʻz"}{rus.n > 0 ? ` · ${rus.n} ta takrorlash` : " · soʻz oʻyinlari"}</div>
+        </div>
+        <span style={{ fontWeight: 800 }}>→</span>
+      </Link>
 
       <section className="glass card" style={{ padding: "6px 16px 8px" }}>
         {overdue[0]?.n > 0 && (

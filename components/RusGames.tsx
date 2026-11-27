@@ -247,14 +247,13 @@ function List({ words }: { words: Word[] }) {
         ))}
       </section>
       <details className="white" style={{ borderRadius: 24 }}>
-        <summary className="between" style={{ padding: "14px 16px" }}><span style={{ fontSize: 16, fontWeight: 800 }}>＋ Oʻz soʻzimni qoʻshish</span></summary>
+        <summary className="between" style={{ padding: "14px 16px" }}><span style={{ fontSize: 16, fontWeight: 800 }}>＋ Yangi soʻzlar qoʻshish</span></summary>
         <form action={addWord} style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
-          <input name="ru" required placeholder="Ruscha: например" className="field" lang="ru" />
-          <input name="uz" required placeholder="Oʻzbekcha: masalan" className="field" />
+          <textarea name="lines" required rows={6} placeholder={"Har qatorga bittadan:\nкнига - kitob\nокно - deraza"} className="field" />
           <button type="submit" className="btn" style={{ background: "linear-gradient(135deg,#7E22CE,#DB2777)", color: "#fff" }}>Qoʻshish</button>
         </form>
       </details>
-      <p className="small mu" style={{ textAlign: "center", margin: 0 }}>Oq chiziqlar — yodlash darajasi. 3 ta chiziqqa yetgan soʻz “yodlandi” hisoblanadi; joriy darajadagi hammasi yodlanganda keyingi 10 ta soʻz ochiladi.</p>
+      <p className="small mu" style={{ textAlign: "center", margin: 0 }}>Oq chiziqlar — yodlash darajasi (3 ta = yodlandi). Yangi soʻzlar zaxiraga tushadi va har kuni 10 tadan beriladi. Botga ham “ruscha - oʻzbekcha” qatorlari bilan yuborsangiz boʻladi.</p>
     </>
   );
 }

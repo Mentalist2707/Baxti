@@ -243,10 +243,15 @@ export async function reviewWord(wordId: string | number, ok: boolean) {
 }
 export async function addWord(fd: FormData) {
   const uid = await requireUser();
-  const ru = s(fd, "ru"), uz = s(fd, "uz");
-  if (!ru || !uz) return;
-  await sql`INSERT INTO words (user_id, ru, uz, level) VALUES (${uid}, ${ru}, ${uz}, 99) ON CONFLICT (user_id, ru) DO UPDATE SET uz = EXCLUDED.uz`;
+  const { parseWordLines, addWords } = await import("@/lib/rus");
+  const pairs = parseWordLines(s(fd, "lines"));
+  if (pairs.length) await addWords(uid, pairs);
   revalidatePath("/rus");
+}
+export async function passDaily(mistakes: number) {
+  const uid = await requireUser();
+  await sql`UPDATE rus_daily SET passed = true, passed_at = now(), mistakes = ${Math.max(0, Math.round(Number(mistakes) || 0))} WHERE user_id = ${uid} AND day = ${todayStr()}`;
+  done();
 }
 export async function deleteWord(fd: FormData) {
   const uid = await requireUser();

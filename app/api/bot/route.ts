@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { upsertUser } from "@/lib/auth";
 import { esc, openAppButton, tg } from "@/lib/telegram";
 import { todayStr } from "@/lib/time";
+import { addWords, DAILY_N, parseWordLines, stockLeft } from "@/lib/rus";
 
 type Update = {
   message?: { chat: { id: number }; from?: { id: number; first_name?: string; username?: string }; text?: string };
@@ -38,6 +39,18 @@ async function onMessage(m: { chat: { id: number }; from: { id: number; first_na
   }
   if (text.startsWith("/")) {
     await tg("sendMessage", { chat_id: m.chat.id, text: "Buyruq: /start", reply_markup: { inline_keyboard: [[openAppButton()]] } });
+    return;
+  }
+  const pairs = parseWordLines(text);
+  const lines = text.split(/\r?\n/).filter((l) => l.trim()).length;
+  if (pairs.length && pairs.length >= Math.ceil(lines / 2)) {
+    const added = await addWords(m.from.id, pairs);
+    const left = await stockLeft(m.from.id);
+    await tg("sendMessage", {
+      chat_id: m.chat.id,
+      text: `🇷🇺 Rus tili: ${added} ta yangi soʻz zaxiraga qoʻshildi${added < pairs.length ? ` (${pairs.length - added} tasi avval bor edi)` : ""}.\nZaxirada: ${left} ta soʻz — ${Math.floor(left / DAILY_N)} kunga yetadi.`,
+      reply_markup: { inline_keyboard: [[openAppButton("Rus tili")]] },
+    });
     return;
   }
   const [row] = await sql<{ id: number }>`INSERT INTO tasks (user_id, title, due_date) VALUES (${m.from.id}, ${text.slice(0, 500)}, ${todayStr()}) RETURNING id`;
