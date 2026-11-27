@@ -5,7 +5,6 @@ import { appUrl, esc, openAppButton, tg } from "@/lib/telegram";
 import { addWords, DAILY_N, parseWordLines, stockLeft } from "@/lib/rus";
 import { addTxRow, dayTotal, parseExpense } from "@/lib/money";
 import { addEhson, ehsonDone, ehsonStats, parseEhson } from "@/lib/ehson";
-import { parseSteps, saveSteps } from "@/lib/steps";
 import { listBooks, forecast, parseReading, setPage } from "@/lib/books";
 import { niceDate, todayStr } from "@/lib/time";
 import { bmi, bmiLabel, parseHealth, saveHeight, saveSleep, saveWeight } from "@/lib/health";
@@ -44,15 +43,6 @@ async function onMessage(m: { chat: { id: number }; from: { id: number; first_na
   }
   if (text.startsWith("/")) {
     await tg("sendMessage", { chat_id: m.chat.id, text: "Buyruq: /start", reply_markup: { inline_keyboard: [[openAppButton()]] } });
-    return;
-  }
-  const stp = parseSteps(text);
-  if (stp != null) {
-    await saveSteps(m.from.id, stp);
-    const [u] = await sql<{ g: number }>`SELECT steps_goal AS g FROM users WHERE id = ${m.from.id}`;
-    const g = u?.g ?? 8000;
-    const f = (n: number) => n.toLocaleString("ru-RU").replace(/\u00a0|,/g, " ");
-    await tg("sendMessage", { chat_id: m.chat.id, text: `👟 Bugun: ${f(stp)} qadam (≈ ${(stp * 0.00075).toFixed(1)} km)\n${stp >= g ? `🎉 Kunlik maqsad (${f(g)}) bajarildi!` : `Maqsadgacha yana ${f(g - stp)} qadam.`}`, reply_markup: { inline_keyboard: [[{ text: "📊 Qadamlar", web_app: { url: appUrl() + "/qadamlar" } }]] } });
     return;
   }
   const eh = parseEhson(text);
