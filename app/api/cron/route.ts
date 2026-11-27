@@ -6,6 +6,7 @@ import { monthBounds, monthStats } from "@/lib/health";
 import { NAMES, prayerTimes } from "@/lib/prayer";
 import { dayTotal, monthCats } from "@/lib/money";
 import { listDates } from "@/lib/dates";
+import { quoteOfDay } from "@/lib/quotes";
 import { EHSON_HOURS, ehsonDone, ehsonStats } from "@/lib/ehson";
 import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
 
@@ -30,11 +31,12 @@ export async function GET(req: Request) {
   const pul = await moneyNotices().catch((e) => { console.error("pul", e); return 0; });
   const namoz = await prayerNotices().catch((e) => { console.error("namoz", e); return 0; });
   const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
+  const iqtibos = await quoteNotices().catch((e) => { console.error("iqtibos", e); return 0; });
   const sana = await dateNotices().catch((e) => { console.error("sana", e); return 0; });
   const ehson = await ehsonNotices().catch((e) => { console.error("ehson", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson, sana });
+  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson, sana, iqtibos });
 }
 export const POST = GET;
 
@@ -394,6 +396,27 @@ async function dateNotices() {
       parse_mode: "HTML",
       text: `⏳ <b>Muhim sanalar</b>\n\n${lines}`,
       reply_markup: { inline_keyboard: [[{ text: "📅 Barcha sanalar", web_app: { url: appUrl() + "/sanalar" } }]] },
+    }).catch(() => {});
+    n++;
+  }
+  return n;
+}
+
+/** Har tong 07:00 da kun iqtibosi */
+async function quoteNotices() {
+  const t = todayStr();
+  const nm = toMin(hm(new Date()));
+  if (nm < toMin("07:00") || nm > toMin("07:30")) return 0;
+  const q = quoteOfDay(t);
+  const users = await sql<{ id: string }>`SELECT id FROM users`;
+  let n = 0;
+  for (const u of users) {
+    if (!(await claim(`iqtibos:${u.id}:${t}`))) continue;
+    await tg("sendMessage", {
+      chat_id: u.id,
+      parse_mode: "HTML",
+      text: `☀️ <b>Xayrli tong!</b>\n\n✨ <i>“${esc(q.t)}”</i>${q.a ? `\n— ${esc(q.a)}` : ""}\n\nBugun ham oldinga! 💪`,
+      reply_markup: { inline_keyboard: [[openAppButton("Kunni boshlash")]] },
     }).catch(() => {});
     n++;
   }

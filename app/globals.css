@@ -72,3 +72,21 @@ details > summary::-webkit-details-marker { display: none; }
 .dot7.fut { background: transparent; border: 1.5px dashed rgba(255, 255, 255, 0.45); }
 .err { background: rgba(0, 0, 0, 0.25); border-radius: 14px; padding: 10px 14px; font-size: 14px; }
 @media (min-width: 900px) { .wrap { padding-top: 32px; } }
+
+/* ---------- Tungi rejim ---------- */
+html.dark {
+  --grad: linear-gradient(170deg, #0b0614 0%, #160c26 45%, #24102e 80%, #2a1220 100%);
+  --mu: rgba(233, 222, 247, 0.72);
+  --glass-bg: rgba(255, 255, 255, 0.06);
+  --glass-br: rgba(255, 255, 255, 0.1);
+  --ink: #efe7fb;
+  --ink-mu: #b3a4c6;
+}
+html.dark body { background-color: #0b0614; color: #efe7fb; }
+html.dark .white { background: #1d1530; color: var(--ink); }
+html.dark .white .field { background: #2a2042; border-color: #2a2042; color: var(--ink); }
+html.dark .white .field::placeholder { color: #8f80a6; }
+html.dark .white [style*="#4C1D95"], html.dark .white[style*="#4C1D95"] { color: #e9d5ff !important; }
+html.dark .pill.on, html.dark .seg a.on { background: #efe7fb; color: #5b21b6; }
+html.dark .tabbar { background: rgba(20, 12, 34, 0.92) !important; border-color: rgba(255, 255, 255, 0.08) !important; }
+html.dark .bar > i { background: #c4b5fd; }

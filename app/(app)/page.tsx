@@ -9,6 +9,9 @@ import { prayerTimes, nextPrayer } from "@/lib/prayer";
 import { toggleTask, toggleHabit, setMood, moveYesterday, addEhsonAction } from "../actions";
 import { forecast, listBooks } from "@/lib/books";
 import { leftText, listDates } from "@/lib/dates";
+import { quoteOfDay } from "@/lib/quotes";
+import ThemeToggle from "@/components/ThemeToggle";
+import { cookies } from "next/headers";
 
 type Task = { id: number; title: string; bolim: string | null; due_time: string | null; done: boolean };
 
@@ -23,6 +26,8 @@ export default async function Bugun() {
     (SELECT zikr_hourly FROM users WHERE id = ${uid}) AS need`;
   const [hl] = await sql<{ kg: string | null; sleep: string | null; region: string; pon: boolean }>`SELECT (SELECT kg FROM weights WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS kg, (SELECT hours FROM sleeps WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS sleep, prayer_region AS region, prayer_on AS pon FROM users WHERE id = ${uid}`;
   const [ex] = await sql<{ done: boolean }>`SELECT EXISTS (SELECT 1 FROM ehson WHERE user_id = ${uid} AND day = ${t}) AS done`;
+  const qt = quoteOfDay(t);
+  const themeMode = (await cookies()).get("baxti_theme")?.value ?? "auto";
   const nextDates = (await listDates(uid, t)).filter((d) => d.left >= 0).slice(0, 2);
   const book = (await listBooks(uid)).find((b) => b.status === "reading");
   const bf = book ? forecast(book, t) : null;
@@ -49,7 +54,13 @@ export default async function Bugun() {
 
   return (
     <main className="wrap">
-      <Header title={greeting()} sub={niceDate(t)} right={<Link href="/yozuvlar" aria-label="Yozuvlar va qidiruv" className="iconbtn glass"><Icon name="search" size={19} sw={2.2} /></Link>} />
+      <Header title={greeting()} sub={niceDate(t)} right={<div className="row" style={{ gap: 8 }}><ThemeToggle mode={themeMode} /><Link href="/yozuvlar" aria-label="Yozuvlar va qidiruv" className="iconbtn glass"><Icon name="search" size={19} sw={2.2} /></Link></div>} />
+
+      <section className="glass card" style={{ padding: "14px 16px", borderRadius: 20 }}>
+        <div className="sub" style={{ marginBottom: 4 }}>✨ Kun iqtibosi</div>
+        <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.45 }}>“{qt.t}”</div>
+        {qt.a && <div className="small mu" style={{ marginTop: 4 }}>— {qt.a}</div>}
+      </section>
 
       <div className="grid2">
         <Link href="/vazifalar" className="glass card">

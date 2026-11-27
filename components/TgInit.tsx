@@ -9,8 +9,9 @@ export default function TgInit() {
     try {
       wa.ready();
       wa.expand();
-      wa.setHeaderColor?.("#3b0764");
-      wa.setBackgroundColor?.("#3b0764");
+      const dk = document.documentElement.classList.contains("dark");
+      wa.setHeaderColor?.(dk ? "#120b1f" : "#3b0764");
+      wa.setBackgroundColor?.(dk ? "#120b1f" : "#3b0764");
     } catch {}
   }, []);
   return null;
