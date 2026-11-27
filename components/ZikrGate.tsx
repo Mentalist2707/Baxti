@@ -1,37 +1,35 @@
 "use client";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { setZikrCount } from "@/app/actions";
 import type { Zikr } from "@/lib/zikr";
 import Tasbeh from "./Tasbeh";
 
-/** Kunlik majburiy zikr: jami `need` marta aytilmaguncha ilova ochilmaydi */
-export default function ZikrGate({ list, need }: { list: Zikr[]; need: number }) {
-  const [counts, setCounts] = useState<Record<string, number>>({});
+/** Soatlik majburiy zikr: shu soatda jami `need` marta aytilmaguncha ilova ochilmaydi */
+export default function ZikrGate({ list, need, already, hourLabel }: { list: Zikr[]; need: number; already: number; hourLabel: string }) {
+  const [session, setSession] = useState(0);
   const [pending, start] = useTransition();
+  const flushRef = useRef<(() => Promise<void>) | null>(null);
   const router = useRouter();
-  const onChange = useCallback((c: Record<string, number>) => setCounts(c), []);
-  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const onDelta = useCallback((d: number) => setSession((x) => x + d), []);
+  const total = Math.max(0, already + session);
   const ok = total >= need;
 
   const go = () =>
     start(async () => {
-      await Promise.all(Object.entries(counts).map(([id, n]) => setZikrCount(id, n)));
+      await flushRef.current?.();
       router.refresh();
     });
 
   return (
     <main className="wrap">
       <div className="between">
-        <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: 0.5 }}>BUGUNGI ZIKR</span>
+        <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: 0.5 }}>SOAT {hourLabel} ZIKRI</span>
         <span className="sub">{Math.min(total, need)} / {need}</span>
       </div>
       <div className="bar" style={{ height: 8 }}><i style={{ width: `${Math.min(1, total / need) * 100}%` }} /></div>
-      {!ok && <p className="small mu" style={{ margin: 0 }}>Bugun jami {need} marta zikr aytilgach Baxti ochiladi. Istalgan zikrni tanlab, doirani bosib sanang.</p>}
-      {ok && (
-        <button className="btn" onClick={go} disabled={pending}>{pending ? "Saqlanmoqda…" : "🎉 Baxti'ga oʻtish"}</button>
-      )}
-      <Tasbeh list={list} onChange={onChange} />
+      {!ok && <p className="small mu" style={{ margin: 0 }}>Har soatda {need} marta zikr aytilgach Baxti ochiladi. Istalgan zikrni tanlab, doirani bosib sanang.</p>}
+      {ok && <button className="btn" onClick={go} disabled={pending}>{pending ? "Saqlanmoqda…" : "🎉 Baxti'ga oʻtish"}</button>}
+      <Tasbeh list={list} onDelta={onDelta} flushRef={flushRef} />
     </main>
   );
 }

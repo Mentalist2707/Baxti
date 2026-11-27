@@ -14,7 +14,10 @@ export default async function Bugun() {
   if (!uid) return null;
   const t = todayStr();
   const [rus] = await sql<{ n: number; passed: boolean | null }>`SELECT COUNT(*) FILTER (WHERE introduced IS NOT NULL AND next_review <= ${t})::int AS n, (SELECT passed FROM rus_daily WHERE user_id = ${uid} AND day = ${t}) AS passed FROM words WHERE user_id = ${uid}`;
-  const [zk] = await sql<{ total: number; done: number }>`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE COALESCE(l.count,0) >= z.target)::int AS done FROM zikrs z LEFT JOIN zikr_logs l ON l.zikr_id = z.id AND l.day = ${t} WHERE z.user_id = ${uid}`;
+  const [zk] = await sql<{ today: number; hour: number; need: number }>`SELECT
+    COALESCE((SELECT SUM(l.count) FROM zikr_logs l JOIN zikrs z ON z.id = l.zikr_id WHERE z.user_id = ${uid} AND l.day = ${t}),0)::int AS today,
+    COALESCE((SELECT SUM(h.count) FROM zikr_hour h JOIN zikrs z ON z.id = h.zikr_id WHERE z.user_id = ${uid} AND h.hour = date_trunc('hour', now())),0)::int AS hour,
+    (SELECT zikr_hourly FROM users WHERE id = ${uid}) AS need`;
   const [tasks, habits, logs, rem, journal, overdue] = await Promise.all([
     sql<Task>`SELECT id, title, bolim, to_char(due_time, 'HH24:MI') AS due_time, done FROM tasks WHERE user_id = ${uid} AND due_date = ${t} ORDER BY done, due_time NULLS LAST, id`,
     sql<{ id: number; name: string; icon: string }>`SELECT id, name, icon FROM habits WHERE user_id = ${uid} AND NOT archived ORDER BY id`,
@@ -98,7 +101,7 @@ export default async function Bugun() {
         <span style={{ width: 40, height: 40, borderRadius: 13, background: "#fff", color: "#7E22CE", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="moon" size={20} sw={2.2} /></span>
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: 15, fontWeight: 700 }}>Zikr</div>
-          <div className="small mu">{zk.total ? `Bugun ${zk.done}/${zk.total} bajarildi` : "Tasbeh va kunlik zikrlar"}</div>
+          <div className="small mu">Shu soat: {zk.hour}/{zk.need} · bugun jami {zk.today}</div>
         </div>
         <span style={{ fontWeight: 800 }}>→</span>
       </Link>

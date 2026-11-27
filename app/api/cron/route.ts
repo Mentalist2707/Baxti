@@ -106,6 +106,8 @@ async function weeklyText(uid: number, from: string, to: string): Promise<string
   if (moods[0]) lines.push(`Kayfiyat: koʻproq <b>${MOODS[moods[0].mood - 1]}</b>`);
   if (Number(spend[0].total)) lines.push(`Chiqim: <b>${som(Number(spend[0].total))} soʻm</b>${spend[0].top ? `, eng koʻpi ${esc(spend[0].top)}ga` : ""}`);
   goals.forEach((g) => lines.push(`Maqsad: ${esc(g.title)} — <b>${g.pct}%</b>`));
+  const zk = await sql<{ total: number; top: string | null }>`SELECT COALESCE(SUM(l.count),0)::int AS total, (SELECT z2.tr FROM zikr_logs l2 JOIN zikrs z2 ON z2.id = l2.zikr_id WHERE z2.user_id = ${uid} AND l2.day BETWEEN ${from} AND ${to} GROUP BY z2.id ORDER BY SUM(l2.count) DESC LIMIT 1) AS top FROM zikr_logs l JOIN zikrs z ON z.id = l.zikr_id WHERE z.user_id = ${uid} AND l.day BETWEEN ${from} AND ${to}`;
+  if (zk[0]?.total) lines.push(`Zikr: <b>${zk[0].total}</b> marta${zk[0].top ? ` (eng koʻpi: ${esc(zk[0].top)})` : ""}`);
   if (!lines.length) return null;
   return `📊 <b>Haftalik xulosa</b> · ${from.slice(8)}.${from.slice(5, 7)} – ${to.slice(8)}.${to.slice(5, 7)}\n\n${lines.join("\n")}${tip}`;
 }
@@ -149,32 +151,50 @@ async function rusNotices() {
   return n;
 }
 
-/** Zikr: foydalanuvchi tanlagan vaqtlarda (standart 07:00, 13:00, 21:00) eslatadi — vaqtdan keyingi 30 daqiqa ichida bir marta */
+/** Zikr: oraliq ichida har soat boshida (shu soatda maqsadga yetilmagan bo'lsa) eslatadi; oraliq tugaganda kunlik hisobot yuboradi */
 async function zikrNotices() {
   const t = todayStr();
   const now = hm(new Date());
-  const toMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
-  const users = await sql<{ id: string; zikr_times: string[]; total: number; done: number }>`
-    SELECT u.id, u.zikr_times, COUNT(z.id)::int AS total, COUNT(z.id) FILTER (WHERE COALESCE(l.count,0) >= z.target)::int AS done
-    FROM users u JOIN zikrs z ON z.user_id = u.id LEFT JOIN zikr_logs l ON l.zikr_id = z.id AND l.day = ${t}
-    GROUP BY u.id, u.zikr_times`;
-  const LABEL = ["🌅 Ertalabki zikr vaqti", "☀️ Obeddagi zikr vaqti", "🌙 Kechki zikr vaqti"];
+  const toMin = (x: string) => Number(x.slice(0, 2)) * 60 + Number(x.slice(3, 5));
+  const users = await sql<{ id: string; zikr_hourly: number; zikr_from: string; zikr_to: string; hour_n: number }>`
+    SELECT u.id, u.zikr_hourly, u.zikr_from, u.zikr_to,
+      COALESCE((SELECT SUM(h.count) FROM zikr_hour h JOIN zikrs z ON z.id = h.zikr_id WHERE z.user_id = u.id AND h.hour = date_trunc('hour', now())), 0)::int AS hour_n
+    FROM users u WHERE u.zikr_hourly > 0 AND EXISTS (SELECT 1 FROM zikrs z WHERE z.user_id = u.id)`;
   let n = 0;
   for (const u of users) {
-    for (let i = 0; i < (u.zikr_times || []).length; i++) {
-      const tm = u.zikr_times[i];
-      const diff = toMin(now) - toMin(tm);
-      if (diff < 0 || diff > 30) continue;
-      const c = await sql`INSERT INTO app_state (key, value) VALUES (${`zikr:${u.id}:${t}:${tm}`}, '1') ON CONFLICT DO NOTHING RETURNING key`;
-      if (!c.length) continue;
-      const prog = u.done >= u.total ? "Bugungi barcha zikrlar bajarilgan ✓ — yana qoʻshsangiz, savobi ziyoda." : `Bugun: ${u.done}/${u.total} zikr bajarildi.`;
-      await tg("sendMessage", {
-        chat_id: u.id,
-        parse_mode: "HTML",
-        text: `<b>${LABEL[i] ?? "📿 Zikr vaqti"}</b>\n\nسُبْحَانَ اللّٰهِ وَبِحَمْدِهِ\n<i>Subhanallohi va bihamdihi</i>\n\n${prog}`,
-        reply_markup: { inline_keyboard: [[{ text: "📿 Tasbehni ochish", web_app: { url: appUrl() + "/zikr" } }]] },
-      }).catch(() => {});
-      n++;
+    const nm = toMin(now);
+    // 1) Soatlik eslatma: soat boshidan 10 daqiqa ichida, oraliq ichida va hali bajarilmagan bo'lsa
+    const inWin = nm >= toMin(u.zikr_from) && nm < toMin(u.zikr_to);
+    if (inWin && Number(now.slice(3, 5)) < 10 && u.hour_n < u.zikr_hourly) {
+      const c = await sql`INSERT INTO app_state (key, value) VALUES (${`zikrh:${u.id}:${t}:${now.slice(0, 2)}`}, '1') ON CONFLICT DO NOTHING RETURNING key`;
+      if (c.length) {
+        await tg("sendMessage", {
+          chat_id: u.id,
+          parse_mode: "HTML",
+          text: `📿 <b>Soat ${now.slice(0, 2)}:00 zikri</b> — ${u.zikr_hourly} marta\n\nسُبْحَانَ اللّٰهِ · اَلْحَمْدُ لِلّٰهِ · اَللّٰهُ أَكْبَرُ`,
+          reply_markup: { inline_keyboard: [[{ text: "📿 Tasbehni ochish", web_app: { url: appUrl() + "/zikr" } }]] },
+        }).catch(() => {});
+        n++;
+      }
+    }
+    // 2) Kun yakuni hisoboti: oraliq tugagan vaqtdan keyingi 30 daqiqa ichida
+    const after = nm - toMin(u.zikr_to);
+    if (after >= 0 && after <= 30) {
+      const c = await sql`INSERT INTO app_state (key, value) VALUES (${`zikrday:${u.id}:${t}`}, '1') ON CONFLICT DO NOTHING RETURNING key`;
+      if (c.length) {
+        const rows = await sql<{ tr: string; total: number }>`SELECT z.tr, COALESCE(l.count,0)::int AS total FROM zikrs z LEFT JOIN zikr_logs l ON l.zikr_id = z.id AND l.day = ${t} WHERE z.user_id = ${u.id} ORDER BY total DESC, z.position`;
+        const hrs = await sql<{ ok: number }>`SELECT COUNT(*)::int AS ok FROM (SELECT h.hour FROM zikr_hour h JOIN zikrs z ON z.id = h.zikr_id WHERE z.user_id = ${u.id} AND (h.hour AT TIME ZONE 'Asia/Tashkent')::date = ${t} GROUP BY h.hour HAVING SUM(h.count) >= ${u.zikr_hourly}) x`;
+        const total = rows.reduce((a, r) => a + r.total, 0);
+        const lines = rows.filter((r) => r.total > 0).map((r) => `• ${esc(r.tr)} — <b>${r.total}</b>`).join("\n");
+        const hoursAll = Math.max(1, Math.floor((toMin(u.zikr_to) - toMin(u.zikr_from)) / 60));
+        await tg("sendMessage", {
+          chat_id: u.id,
+          parse_mode: "HTML",
+          text: `🌙 <b>Bugungi zikr hisoboti</b>\n\nJami: <b>${total}</b> marta\nSoatlik maqsad: <b>${hrs[0].ok}/${hoursAll}</b> soat bajarildi\n\n${lines || "Bugun zikr yozilmadi."}`,
+          reply_markup: { inline_keyboard: [[{ text: "📊 Toʻliq hisobot", web_app: { url: appUrl() + "/zikr?p=hafta" } }]] },
+        }).catch(() => {});
+        n++;
+      }
     }
   }
   return n;

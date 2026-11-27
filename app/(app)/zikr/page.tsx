@@ -1,64 +1,122 @@
+import Link from "next/link";
 import { sql } from "@/lib/db";
 import { getUserId } from "@/lib/auth";
-import { addDays, todayStr } from "@/lib/time";
-import { ensureZikr, zikrToday } from "@/lib/zikr";
+import { addDays, monthName, todayStr } from "@/lib/time";
+import { ensureZikr, hourTotal, zikrSettings, zikrToday } from "@/lib/zikr";
 import { Header, Seg } from "@/components/ui";
 import Icon from "@/components/Icon";
 import Tasbeh from "@/components/Tasbeh";
-import { addZikr, deleteZikr, saveZikrDaily, saveZikrTimes, updateZikrTarget } from "../../actions";
+import { addZikr, deleteZikr, saveZikrHourly, updateZikrTarget } from "../../actions";
 
-export default async function ZikrPage() {
+type P = "bugun" | "hafta" | "oy";
+
+export default async function ZikrPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const uid = await getUserId();
   if (!uid) return null;
   await ensureZikr(uid);
+  const { p: pp } = await searchParams;
+  const p: P = pp === "hafta" || pp === "oy" ? pp : "bugun";
   const t = todayStr();
-  const [list, [u], week] = await Promise.all([
+  const [y, m] = t.split("-").map(Number);
+  const from = p === "bugun" ? t : p === "hafta" ? addDays(t, -6) : `${y}-${String(m).padStart(2, "0")}-01`;
+
+  const [list, st, hourN, report, hours, daily] = await Promise.all([
     zikrToday(uid, t),
-    sql<{ zikr_times: string[]; zikr_daily: number }>`SELECT zikr_times, zikr_daily FROM users WHERE id = ${uid}`,
-    sql<{ total: number; days: number }>`SELECT COALESCE(SUM(l.count),0)::int AS total, COUNT(DISTINCT l.day)::int AS days FROM zikr_logs l JOIN zikrs z ON z.id = l.zikr_id WHERE z.user_id = ${uid} AND l.day > ${addDays(t, -7)} AND l.count > 0`,
+    zikrSettings(uid),
+    hourTotal(uid),
+    sql<{ tr: string; ar: string | null; total: number }>`SELECT z.tr, z.ar, COALESCE(SUM(l.count),0)::int AS total FROM zikrs z LEFT JOIN zikr_logs l ON l.zikr_id = z.id AND l.day BETWEEN ${from} AND ${t} WHERE z.user_id = ${uid} GROUP BY z.id ORDER BY total DESC, z.position`,
+    sql<{ h: number; total: number }>`SELECT EXTRACT(HOUR FROM (h.hour AT TIME ZONE 'Asia/Tashkent'))::int AS h, SUM(h.count)::int AS total FROM zikr_hour h JOIN zikrs z ON z.id = h.zikr_id WHERE z.user_id = ${uid} AND (h.hour AT TIME ZONE 'Asia/Tashkent')::date = ${t} GROUP BY 1 ORDER BY 1`,
+    sql<{ day: string; total: number }>`SELECT to_char(l.day,'YYYY-MM-DD') AS day, SUM(l.count)::int AS total FROM zikr_logs l JOIN zikrs z ON z.id = l.zikr_id WHERE z.user_id = ${uid} AND l.day BETWEEN ${from} AND ${t} GROUP BY l.day ORDER BY l.day`,
   ]);
-  const doneN = list.filter((z) => z.count >= z.target).length;
-  const times = u?.zikr_times ?? ["07:00", "13:00", "21:00"];
+  const grand = report.reduce((a, r) => a + r.total, 0);
+  const max = Math.max(1, ...report.map((r) => r.total));
+  const hMap = new Map(hours.map((h) => [h.h, h.total]));
+  const h0 = Number(st.zikr_from.slice(0, 2)), h1 = Number(st.zikr_to.slice(0, 2));
+  const hourRange = Array.from({ length: Math.max(0, h1 - h0) }, (_, i) => h0 + i);
+  const okHours = hourRange.filter((h) => (hMap.get(h) ?? 0) >= st.zikr_hourly).length;
+  const dMax = Math.max(1, ...daily.map((d) => d.total));
+  const periodName = p === "bugun" ? "Bugun" : p === "hafta" ? "Soʻnggi 7 kun" : monthName(m);
 
   return (
     <main className="wrap">
-      <Header title="Zikr" sub={`Bugun ${doneN}/${list.length} bajarildi · 7 kunda ${week[0].total} marta`} />
+      <Header title="Zikr" sub={`Shu soatda ${hourN}/${st.zikr_hourly} · bugun jami ${list.reduce((a, z) => a + z.count, 0)}`} />
       <Seg active="zikr" items={[{ key: "odatlar", label: "Odatlar", href: "/osish" }, { key: "maqsadlar", label: "Maqsad", href: "/maqsadlar" }, { key: "kundalik", label: "Kundalik", href: "/kundalik" }, { key: "zikr", label: "Zikr", href: "/zikr" }]} />
 
       <Tasbeh list={list} />
 
+      <section className="glass card">
+        <div className="between" style={{ marginBottom: 12 }}>
+          <h2 className="h2">📊 Hisobot</h2>
+          <div className="row" style={{ gap: 6 }}>
+            {(["bugun", "hafta", "oy"] as P[]).map((k) => (
+              <Link key={k} href={`/zikr?p=${k}`} className={"pill" + (p === k ? " on" : "")} style={{ height: 32, padding: "0 11px", fontSize: 13 }}>{k === "bugun" ? "Kun" : k === "hafta" ? "Hafta" : "Oy"}</Link>
+            ))}
+          </div>
+        </div>
+        <div className="between" style={{ marginBottom: 8 }}>
+          <span className="sub">{periodName}</span>
+          <span style={{ fontSize: 22, fontWeight: 800 }}>{grand.toLocaleString("ru-RU")} <span className="sub">marta</span></span>
+        </div>
+        {report.map((r) => (
+          <div key={r.tr} style={{ padding: "8px 0" }}>
+            <div className="between" style={{ fontSize: 14, fontWeight: 600 }}>
+              <span>{r.tr}</span>
+              <span style={{ fontWeight: 800 }}>{r.total.toLocaleString("ru-RU")}</span>
+            </div>
+            <div className="bar" style={{ marginTop: 5 }}><i style={{ width: `${(r.total / max) * 100}%` }} /></div>
+          </div>
+        ))}
+
+        {p === "bugun" && hourRange.length > 0 && (
+          <>
+            <div className="between" style={{ marginTop: 16, marginBottom: 8 }}>
+              <span className="sub">Soatlar boʻyicha ({st.zikr_hourly} tadan)</span>
+              <span className="sub">{okHours}/{hourRange.length} soat ✓</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(8, hourRange.length)}, minmax(0, 1fr))`, gap: 6 }}>
+              {hourRange.map((h) => {
+                const v = hMap.get(h) ?? 0;
+                const ok = v >= st.zikr_hourly;
+                return (
+                  <div key={h} style={{ borderRadius: 10, padding: "6px 2px", textAlign: "center", background: ok ? "#fff" : v ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.1)", color: ok ? "#7E22CE" : "#fff" }}>
+                    <div style={{ fontSize: 10, fontWeight: 600, opacity: 0.8 }}>{String(h).padStart(2, "0")}</div>
+                    <div style={{ fontSize: 13, fontWeight: 800 }}>{v}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+
+        {p !== "bugun" && daily.length > 0 && (
+          <>
+            <div className="sub" style={{ marginTop: 16, marginBottom: 8 }}>Kunlar boʻyicha</div>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 80 }}>
+              {daily.map((d) => (
+                <div key={d.day} title={`${d.day}: ${d.total}`} style={{ flex: 1, height: `${Math.max(4, (d.total / dMax) * 100)}%`, background: "#fff", borderRadius: 4, opacity: 0.85 }} />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
+
       <details className="glass" style={{ borderRadius: 22 }}>
         <summary className="between" style={{ padding: "14px 16px" }}>
-          <span style={{ fontSize: 16, fontWeight: 800 }}>🔒 Majburiy kunlik zikr</span>
-          <span className="sub">{u?.zikr_daily ?? 100} marta</span>
+          <span style={{ fontSize: 16, fontWeight: 800 }}>🔒 Soatlik majburiy zikr</span>
+          <span className="sub">{st.zikr_hourly} ta · {st.zikr_from}–{st.zikr_to}</span>
         </summary>
-        <form action={saveZikrDaily} style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
-          <input name="need" inputMode="numeric" defaultValue={u?.zikr_daily ?? 100} className="field" />
-          <p className="small mu" style={{ margin: 0 }}>Har kuni jami shuncha zikr aytilmaguncha Baxti ochilmaydi. 0 qilsangiz, majburiylik oʻchadi.</p>
+        <form action={saveZikrHourly} style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+          <label className="between" style={{ fontWeight: 600 }}>Har soatda<input name="need" inputMode="numeric" defaultValue={st.zikr_hourly} className="field" style={{ width: 110 }} /></label>
+          <label className="between" style={{ fontWeight: 600 }}>Boshlanishi<input type="time" name="from" defaultValue={st.zikr_from} className="field" style={{ width: 140 }} /></label>
+          <label className="between" style={{ fontWeight: 600 }}>Tugashi<input type="time" name="to" defaultValue={st.zikr_to} className="field" style={{ width: 140 }} /></label>
+          <p className="small mu" style={{ margin: 0 }}>Shu oraliqda har soat boshida bot eslatadi va shu soatdagi zikr aytilmaguncha Baxti ochilmaydi. Kun oxirida bot bugungi hisobotni yuboradi. 0 qilsangiz, majburiylik va eslatmalar oʻchadi.</p>
           <button type="submit" className="btn">Saqlash</button>
         </form>
       </details>
 
       <details className="glass" style={{ borderRadius: 22 }}>
         <summary className="between" style={{ padding: "14px 16px" }}>
-          <span style={{ fontSize: 16, fontWeight: 800 }}>⏰ Eslatma vaqtlari</span>
-          <span className="sub">{times.join(" · ")}</span>
-        </summary>
-        <form action={saveZikrTimes} style={{ padding: "0 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
-          {["Ertalab", "Obedda", "Kechqurun"].map((l, i) => (
-            <label key={l} className="between" style={{ fontWeight: 600 }}>
-              {l}
-              <input type="time" name={`t${i + 1}`} defaultValue={times[i] ?? ""} className="field" style={{ width: 140 }} />
-            </label>
-          ))}
-          <p className="small mu" style={{ margin: 0 }}>Vaqti kelganda bot Telegram'ga xabar yuboradi. Vaqtni boʻsh qoldirsangiz, oʻsha eslatma oʻchadi.</p>
-          <button type="submit" className="btn">Saqlash</button>
-        </form>
-      </details>
-
-      <details className="glass" style={{ borderRadius: 22 }}>
-        <summary className="between" style={{ padding: "14px 16px" }}>
-          <span style={{ fontSize: 16, fontWeight: 800 }}>⚙️ Zikrlar va maqsadlar</span>
+          <span style={{ fontSize: 16, fontWeight: 800 }}>⚙️ Zikrlar va kunlik maqsad</span>
           <Icon name="target" size={18} />
         </summary>
         <div style={{ padding: "0 16px 12px" }}>

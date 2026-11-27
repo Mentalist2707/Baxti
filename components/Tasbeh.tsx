@@ -1,22 +1,41 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { setZikrCount } from "@/app/actions";
+import { addZikrCount } from "@/app/actions";
 import type { Zikr } from "@/lib/zikr";
 
-/** Tasbeh: katta doirani bosib sanaysiz, maqsadga yetganda keyingi zikrga o'tadi */
-export default function Tasbeh({ list, onChange }: { list: Zikr[]; onChange?: (counts: Record<string, number>) => void }) {
+/**
+ * Tasbeh: katta doirani bosib sanaysiz. Sonlar serverga 0.7 soniyada bir to'plab yuboriladi.
+ * onDelta — har bosishda (+1 / -1) chaqiriladi; flushRef — kutilayotganlarni darhol yuborish uchun.
+ */
+export default function Tasbeh({ list, onDelta, flushRef }: { list: Zikr[]; onDelta?: (d: number) => void; flushRef?: { current: (() => Promise<void>) | null } }) {
   const [counts, setCounts] = useState<Record<string, number>>(() => Object.fromEntries(list.map((z) => [z.id, z.count])));
   const firstOpen = list.findIndex((z) => z.count < z.target);
   const [idx, setIdx] = useState(firstOpen === -1 ? 0 : firstOpen);
-  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const pending = useRef<Record<string, number>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const z = list[idx];
 
-  const save = (id: string, n: number) => {
-    clearTimeout(timers.current[id]);
-    timers.current[id] = setTimeout(() => setZikrCount(id, n).catch(() => {}), 700);
+  const flush = async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const p = pending.current;
+    pending.current = {};
+    await Promise.all(Object.entries(p).filter(([, d]) => d).map(([id, d]) => addZikrCount(id, d).catch(() => {})));
   };
-  useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
-  useEffect(() => { onChange?.(counts); }, [counts, onChange]);
+  useEffect(() => {
+    if (flushRef) flushRef.current = flush;
+    const onHide = () => { flush(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => { document.removeEventListener("visibilitychange", onHide); flush(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const change = (id: string, d: number) => {
+    pending.current[id] = (pending.current[id] ?? 0) + d;
+    onDelta?.(d);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, 700);
+  };
 
   if (!z) return <div className="glass card empty">Zikr yoʻq. Pastdan qoʻshing.</div>;
   const n = counts[z.id] ?? 0;
@@ -26,7 +45,7 @@ export default function Tasbeh({ list, onChange }: { list: Zikr[]; onChange?: (c
   const tap = () => {
     const v = n + 1;
     setCounts((c) => ({ ...c, [z.id]: v }));
-    save(z.id, v);
+    change(z.id, 1);
     try { navigator.vibrate?.(v === z.target ? [60, 60, 120] : 12); } catch {}
     if (v === z.target) {
       const next = list.findIndex((x, i) => i > idx && (counts[x.id] ?? 0) < x.target);
@@ -34,9 +53,9 @@ export default function Tasbeh({ list, onChange }: { list: Zikr[]; onChange?: (c
     }
   };
   const minus = () => {
-    const v = Math.max(0, n - 1);
-    setCounts((c) => ({ ...c, [z.id]: v }));
-    save(z.id, v);
+    if (n <= 0) return;
+    setCounts((c) => ({ ...c, [z.id]: n - 1 }));
+    change(z.id, -1);
   };
   const R = 118, C = 2 * Math.PI * R;
 
@@ -45,10 +64,9 @@ export default function Tasbeh({ list, onChange }: { list: Zikr[]; onChange?: (c
       <div className="chips">
         {list.map((x, i) => {
           const c = counts[x.id] ?? 0;
-          const ok = c >= x.target;
           return (
             <button key={x.id} onClick={() => setIdx(i)} className={"pill" + (i === idx ? " on" : "")} style={{ gap: 6 }}>
-              {ok ? "✓ " : ""}{x.tr.split(" ")[0]} <span style={{ opacity: 0.7, fontSize: 12 }}>{c}/{x.target}</span>
+              {c >= x.target ? "✓ " : ""}{x.tr.split(" ")[0]} <span style={{ opacity: 0.7, fontSize: 12 }}>{c}/{x.target}</span>
             </button>
           );
         })}
@@ -68,13 +86,14 @@ export default function Tasbeh({ list, onChange }: { list: Zikr[]; onChange?: (c
         <span style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%" }}>
           <span style={{ fontSize: 64, fontWeight: 800, lineHeight: 1 }}>{n}</span>
           <span className="mu" style={{ fontSize: 15, fontWeight: 700, marginTop: 6 }}>{done ? "✓ Bajarildi" : `/ ${z.target}`}</span>
+          <span className="mu" style={{ fontSize: 11, marginTop: 2 }}>bugun</span>
         </span>
       </button>
 
       <div className="between">
         <button type="button" onClick={minus} className="pill">−1</button>
         <span className="sub">Doirani bosib sanang</span>
-        <button type="button" onClick={() => { setCounts((c) => ({ ...c, [z.id]: 0 })); save(z.id, 0); }} className="pill">Nol</button>
+        <span style={{ width: 52 }} />
       </div>
     </>
   );

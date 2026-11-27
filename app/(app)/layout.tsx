@@ -5,10 +5,9 @@ import TabBar from "@/components/TabBar";
 import TgInit from "@/components/TgInit";
 import DailyGate from "@/components/DailyGate";
 import ZikrGate from "@/components/ZikrGate";
-import { ensureZikr, zikrToday } from "@/lib/zikr";
-import { sql } from "@/lib/db";
+import { ensureZikr, hourTotal, inWindow, zikrSettings, zikrToday } from "@/lib/zikr";
 import { getDaily, distractors } from "@/lib/rus";
-import { todayStr } from "@/lib/time";
+import { hm, todayStr } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -33,18 +32,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   }
   const zikrGate = await (async () => {
     await ensureZikr(uid);
-    const [u] = await sql<{ zikr_daily: number }>`SELECT zikr_daily FROM users WHERE id = ${uid}`;
-    const need = u?.zikr_daily ?? 100;
-    if (need <= 0) return null;
+    const st = await zikrSettings(uid);
+    const now = hm(new Date());
+    if (st.zikr_hourly <= 0 || !inWindow(now, st.zikr_from, st.zikr_to)) return null;
+    const already = await hourTotal(uid);
+    if (already >= st.zikr_hourly) return null;
     const list = await zikrToday(uid, todayStr());
-    const total = list.reduce((a, z) => a + z.count, 0);
-    return total < need && list.length ? { list, need } : null;
+    return list.length ? { list, need: st.zikr_hourly, already, hourLabel: now.slice(0, 2) + ":00" } : null;
   })().catch(() => null);
   if (zikrGate) {
     return (
       <>
         <TgInit />
-        <ZikrGate list={zikrGate.list} need={zikrGate.need} />
+        <ZikrGate list={zikrGate.list} need={zikrGate.need} already={zikrGate.already} hourLabel={zikrGate.hourLabel} />
       </>
     );
   }

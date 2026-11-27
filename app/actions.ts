@@ -260,12 +260,17 @@ export async function deleteWord(fd: FormData) {
 }
 
 /* ---------- Zikr ---------- */
-export async function setZikrCount(zikrId: string, count: number) {
+/** Zikr sonini o'zgartiradi (delta): kunlik va soatlik hisobga birdan yoziladi */
+export async function addZikrCount(zikrId: string, delta: number) {
   const uid = await requireUser();
-  const c = Math.max(0, Math.min(100000, Math.round(Number(count) || 0)));
-  await sql`INSERT INTO zikr_logs (zikr_id, day, count)
-    SELECT id, ${todayStr()}, ${c} FROM zikrs WHERE id = ${zikrId} AND user_id = ${uid}
-    ON CONFLICT (zikr_id, day) DO UPDATE SET count = EXCLUDED.count`;
+  const d = Math.max(-100000, Math.min(100000, Math.round(Number(delta) || 0)));
+  if (!d) return;
+  const own = await sql`SELECT 1 FROM zikrs WHERE id = ${zikrId} AND user_id = ${uid}`;
+  if (!own.length) return;
+  await sql`INSERT INTO zikr_logs (zikr_id, day, count) VALUES (${zikrId}, ${todayStr()}, ${Math.max(0, d)})
+    ON CONFLICT (zikr_id, day) DO UPDATE SET count = GREATEST(0, zikr_logs.count + ${d})`;
+  await sql`INSERT INTO zikr_hour (zikr_id, hour, count) VALUES (${zikrId}, date_trunc('hour', now()), ${Math.max(0, d)})
+    ON CONFLICT (zikr_id, hour) DO UPDATE SET count = GREATEST(0, zikr_hour.count + ${d})`;
 }
 export async function addZikr(fd: FormData) {
   const uid = await requireUser();
@@ -285,14 +290,10 @@ export async function deleteZikr(fd: FormData) {
   await sql`DELETE FROM zikrs WHERE id = ${id(fd)} AND user_id = ${uid}`;
   revalidatePath("/zikr");
 }
-export async function saveZikrDaily(fd: FormData) {
+export async function saveZikrHourly(fd: FormData) {
   const uid = await requireUser();
-  await sql`UPDATE users SET zikr_daily = ${Math.min(10000, num(fd, "need"))} WHERE id = ${uid}`;
-  revalidatePath("/zikr");
-}
-export async function saveZikrTimes(fd: FormData) {
-  const uid = await requireUser();
-  const times = ["t1", "t2", "t3"].map((k) => s(fd, k)).filter((x) => /^\d{2}:\d{2}$/.test(x));
-  await sql`UPDATE users SET zikr_times = ${times}::text[] WHERE id = ${uid}`;
+  const from = /^\d{2}:\d{2}$/.test(s(fd, "from")) ? s(fd, "from") : "07:00";
+  const to = /^\d{2}:\d{2}$/.test(s(fd, "to")) ? s(fd, "to") : "22:00";
+  await sql`UPDATE users SET zikr_hourly = ${Math.min(10000, num(fd, "need"))}, zikr_from = ${from}, zikr_to = ${to} WHERE id = ${uid}`;
   revalidatePath("/zikr");
 }

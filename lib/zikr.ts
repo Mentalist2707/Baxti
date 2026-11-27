@@ -28,3 +28,21 @@ export async function zikrToday(uid: number, day: string): Promise<Zikr[]> {
     FROM zikrs z LEFT JOIN zikr_logs l ON l.zikr_id = z.id AND l.day = ${day}
     WHERE z.user_id = ${uid} ORDER BY z.position, z.id`;
 }
+
+export type ZikrSettings = { zikr_hourly: number; zikr_from: string; zikr_to: string };
+
+export async function zikrSettings(uid: number): Promise<ZikrSettings> {
+  const [u] = await sql<ZikrSettings>`SELECT zikr_hourly, zikr_from, zikr_to FROM users WHERE id = ${uid}`;
+  return u ?? { zikr_hourly: 33, zikr_from: "07:00", zikr_to: "22:00" };
+}
+
+/** Joriy soatda jami necha marta zikr aytilgan */
+export async function hourTotal(uid: number): Promise<number> {
+  const [r] = await sql<{ n: number }>`SELECT COALESCE(SUM(h.count),0)::int AS n FROM zikr_hour h JOIN zikrs z ON z.id = h.zikr_id WHERE z.user_id = ${uid} AND h.hour = date_trunc('hour', now())`;
+  return r.n;
+}
+
+/** "HH:MM" vaqt [from, to) oralig'idami */
+export function inWindow(now: string, from: string, to: string): boolean {
+  return from <= to ? now >= from && now < to : now >= from || now < to;
+}
