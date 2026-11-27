@@ -1,0 +1,127 @@
+import Link from "next/link";
+import { sql } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { addDays, greeting, hm, niceDate, relTime, todayStr } from "@/lib/time";
+import { streak } from "@/lib/queries";
+import { Header, CheckBtn, Chip } from "@/components/ui";
+import Icon, { Face, MOODS } from "@/components/Icon";
+import { toggleTask, toggleHabit, setMood, moveYesterday } from "../actions";
+
+type Task = { id: number; title: string; bolim: string | null; due_time: string | null; done: boolean };
+
+export default async function Bugun() {
+  const uid = await requireUser();
+  const t = todayStr();
+  const [tasks, habits, logs, rem, journal, overdue] = await Promise.all([
+    sql<Task>`SELECT id, title, bolim, to_char(due_time, 'HH24:MI') AS due_time, done FROM tasks WHERE user_id = ${uid} AND due_date = ${t} ORDER BY done, due_time NULLS LAST, id`,
+    sql<{ id: number; name: string; icon: string }>`SELECT id, name, icon FROM habits WHERE user_id = ${uid} AND NOT archived ORDER BY id`,
+    sql<{ habit_id: number; day: string }>`SELECT habit_id, to_char(day, 'YYYY-MM-DD') AS day FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ${uid}) AND day > ${addDays(t, -400)}`,
+    sql<{ id: number; text: string; remind_at: string; repeat: string }>`SELECT id, text, remind_at, repeat FROM reminders WHERE user_id = ${uid} AND active ORDER BY remind_at LIMIT 1`,
+    sql<{ mood: number | null }>`SELECT mood FROM journal WHERE user_id = ${uid} AND day = ${t}`,
+    sql<{ n: number }>`SELECT COUNT(*)::int AS n FROM tasks WHERE user_id = ${uid} AND NOT done AND due_date < ${t}`,
+  ]);
+  const doneN = tasks.filter((x) => x.done).length;
+  const byHabit = new Map<number, Set<string>>();
+  logs.forEach((l) => (byHabit.get(l.habit_id) ?? byHabit.set(l.habit_id, new Set()).get(l.habit_id)!).add(l.day));
+  const habitDone = habits.filter((h) => byHabit.get(h.id)?.has(t)).length;
+  const best = Math.max(0, ...habits.map((h) => streak(byHabit.get(h.id) ?? new Set(), t, addDays)));
+  const mood = journal[0]?.mood ?? 0;
+  const next = rem[0];
+  const open = tasks.filter((x) => !x.done);
+  const show = [...open.slice(0, 4), ...tasks.filter((x) => x.done).slice(0, Math.max(0, 3 - open.length))];
+
+  return (
+    <main className="wrap">
+      <Header title={greeting()} sub={niceDate(t)} right={<Link href="/yozuvlar" aria-label="Yozuvlar va qidiruv" className="iconbtn glass"><Icon name="search" size={19} sw={2.2} /></Link>} />
+
+      <div className="grid2">
+        <Link href="/vazifalar" className="glass card">
+          <div className="sub">Vazifalar</div>
+          <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>
+            {doneN}<span style={{ fontSize: 18, opacity: 0.7 }}>/{tasks.length}</span>
+          </div>
+          <div className="bar" style={{ marginTop: 10 }}><i style={{ width: `${tasks.length ? (doneN / tasks.length) * 100 : 0}%` }} /></div>
+        </Link>
+        <Link href="/osish" className="glass card">
+          <div className="sub">Odatlar</div>
+          <div style={{ fontSize: 30, fontWeight: 800, marginTop: 4 }}>
+            {habitDone}<span style={{ fontSize: 18, opacity: 0.7 }}>/{habits.length}</span>
+          </div>
+          <div className="row" style={{ gap: 5, marginTop: 8, fontSize: 13, fontWeight: 700, color: "#FED7AA" }}>
+            <Icon name="flame" size={16} sw={2.2} />{best} kunlik seriya
+          </div>
+        </Link>
+      </div>
+
+      {habits.length > 0 ? (
+        <section>
+          <div className="between" style={{ marginBottom: 10 }}>
+            <h2 className="h2">Bugungi odatlar</h2>
+            <Link href="/osish" className="sub">Barchasi</Link>
+          </div>
+          <div className="chips" style={{ gap: 14 }}>
+            {habits.map((h) => {
+              const on = byHabit.get(h.id)?.has(t);
+              return (
+                <form key={h.id} action={toggleHabit}>
+                  <input type="hidden" name="id" value={h.id} />
+                  <button type="submit" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, minWidth: 58 }}>
+                    <span className={on ? "" : "glass"} style={{ width: 54, height: 54, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: on ? "#fff" : undefined, color: on ? "#9D174D" : "#fff" }}>
+                      <Icon name={h.icon} size={22} sw={2.2} />
+                    </span>
+                    <span style={{ fontSize: 12, fontWeight: 600, maxWidth: 70, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>
+                  </button>
+                </form>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
+        <Link href="/osish" className="glass card row"><Icon name="flame" /><span style={{ fontWeight: 700 }}>Birinchi odatingizni qoʻshing →</span></Link>
+      )}
+
+      {next && (
+        <Link href="/eslatmalar" className="glass card row" style={{ padding: "12px 14px", borderRadius: 20 }}>
+          <span style={{ width: 40, height: 40, borderRadius: 13, background: "#FED7AA", color: "#9A3412", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}><Icon name="bell" size={20} sw={2.2} /></span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 15, fontWeight: 700 }}>{next.text}</div>
+            <div className="small mu">Keyingi eslatma · {relTime(next.remind_at)}</div>
+          </div>
+          <span style={{ fontSize: 20, fontWeight: 800 }}>{hm(next.remind_at)}</span>
+        </Link>
+      )}
+
+      <section className="glass card" style={{ padding: "6px 16px 8px" }}>
+        {overdue[0]?.n > 0 && (
+          <form action={moveYesterday} style={{ padding: "10px 0 4px" }}>
+            <button type="submit" className="sub" style={{ color: "#FED7AA" }}>↪ Oldingi kunlardan {overdue[0].n} ta bajarilmagan vazifani bugunga oʻtkazish</button>
+          </form>
+        )}
+        {show.length === 0 && <div className="empty">Bugunga vazifa yoʻq. Pastdagi ＋ tugmasi bilan qoʻshing.</div>}
+        {show.map((x) => (
+          <div key={x.id} className="item" style={{ alignItems: "center" }}>
+            <form action={toggleTask}><input type="hidden" name="id" value={x.id} /><CheckBtn on={x.done} label="Bajarildi" /></form>
+            <span className={x.done ? "done-txt" : ""} style={{ flex: 1, fontSize: 15, fontWeight: 600 }}>{x.title}</span>
+            {x.due_time ? <Chip>{x.due_time}</Chip> : x.bolim ? <Chip>{x.bolim}</Chip> : null}
+          </div>
+        ))}
+        {tasks.length > show.length && <Link href="/vazifalar" className="sub" style={{ display: "block", padding: "10px 0 4px" }}>Yana {tasks.length - show.length} ta vazifa →</Link>}
+      </section>
+
+      <section className="glass card">
+        <div className="between" style={{ marginBottom: 12 }}>
+          <h2 className="h2">Bugun kayfiyat qanday?</h2>
+          <Link href="/kundalik" className="sub">Kundalik</Link>
+        </div>
+        <div className="between">
+          {[1, 2, 3, 4, 5].map((m) => (
+            <form key={m} action={setMood}>
+              <input type="hidden" name="mood" value={m} />
+              <button type="submit" aria-label={MOODS[m - 1]} className={"mood" + (mood === m ? " on" : "")}><Face level={m} /></button>
+            </form>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}

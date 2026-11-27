@@ -1,0 +1,70 @@
+import { NextResponse } from "next/server";
+import { sql } from "@/lib/db";
+import { upsertUser } from "@/lib/auth";
+import { esc, openAppButton, tg } from "@/lib/telegram";
+import { todayStr } from "@/lib/time";
+
+type Update = {
+  message?: { chat: { id: number }; from?: { id: number; first_name?: string; username?: string }; text?: string };
+  callback_query?: { id: string; from: { id: number }; data?: string; message?: { chat: { id: number }; message_id: number } };
+};
+
+export async function POST(req: Request) {
+  if (req.headers.get("x-telegram-bot-api-secret-token") !== process.env.WEBHOOK_SECRET) {
+    return NextResponse.json({ ok: false }, { status: 401 });
+  }
+  const u: Update = await req.json();
+  try {
+    if (u.message?.from) await onMessage(u.message as Required<NonNullable<Update["message"]>>);
+    if (u.callback_query) await onCallback(u.callback_query);
+  } catch (e) {
+    console.error("bot", e);
+  }
+  return NextResponse.json({ ok: true });
+}
+
+async function onMessage(m: { chat: { id: number }; from: { id: number; first_name?: string; username?: string }; text?: string }) {
+  await upsertUser(m.from);
+  const text = (m.text || "").trim();
+  if (!text) return;
+  if (text.startsWith("/start") || text === "/menu") {
+    await tg("sendMessage", {
+      chat_id: m.chat.id,
+      parse_mode: "HTML",
+      text: `Salom${m.from.first_name ? ", " + esc(m.from.first_name) : ""}! 👋\n\n<b>Baxti</b> — vazifalar, eslatmalar, odatlar, maqsadlar, kundalik va hamyon bir joyda.\n\n• Pastdagi <b>Baxti</b> tugmasi ilovani ochadi.\n• Menga oddiy xabar yozsangiz — u <b>vazifa</b> boʻlib bugungi roʻyxatga tushadi.\n• Eslatmalar vaqti kelganda shu yerga keladi, har yakshanba esa haftalik xulosa.`,
+      reply_markup: { inline_keyboard: [[openAppButton()]] },
+    });
+    return;
+  }
+  if (text.startsWith("/")) {
+    await tg("sendMessage", { chat_id: m.chat.id, text: "Buyruq: /start", reply_markup: { inline_keyboard: [[openAppButton()]] } });
+    return;
+  }
+  const [row] = await sql<{ id: number }>`INSERT INTO tasks (user_id, title, due_date) VALUES (${m.from.id}, ${text.slice(0, 500)}, ${todayStr()}) RETURNING id`;
+  await tg("sendMessage", {
+    chat_id: m.chat.id,
+    text: `✅ Bugungi vazifalarga qoʻshildi:\n${text.slice(0, 200)}`,
+    reply_markup: { inline_keyboard: [[{ text: "Bajarildi", callback_data: `task:${row.id}` }, openAppButton("Ochish")]] },
+  });
+}
+
+async function onCallback(q: NonNullable<Update["callback_query"]>) {
+  const [kind, idStr] = (q.data || "").split(":");
+  const id = Number(idStr);
+  const uid = q.from.id;
+  let answer = "";
+  if (kind === "rdone") {
+    await sql`UPDATE reminders SET active = (repeat <> 'none') WHERE id = ${id} AND user_id = ${uid}`;
+    answer = "Bajarildi ✅";
+  } else if (kind === "rsnooze") {
+    await sql`UPDATE reminders SET remind_at = now() + interval '10 minutes', active = true WHERE id = ${id} AND user_id = ${uid}`;
+    answer = "10 daqiqadan keyin yana eslataman ⏰";
+  } else if (kind === "task") {
+    await sql`UPDATE tasks SET done = true, done_at = now() WHERE id = ${id} AND user_id = ${uid}`;
+    answer = "Vazifa bajarildi ✅";
+  }
+  await tg("answerCallbackQuery", { callback_query_id: q.id, text: answer });
+  if (q.message && answer) {
+    await tg("editMessageReplyMarkup", { chat_id: q.message.chat.id, message_id: q.message.message_id, reply_markup: { inline_keyboard: [[{ text: answer, callback_data: "noop" }]] } }).catch(() => {});
+  }
+}

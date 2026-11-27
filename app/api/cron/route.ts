@@ -1,0 +1,106 @@
+import { NextResponse } from "next/server";
+import { sql } from "@/lib/db";
+import { esc, openAppButton, tg } from "@/lib/telegram";
+import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+function authorized(req: Request) {
+  const key = process.env.CRON_SECRET;
+  const url = new URL(req.url);
+  return !!key && (url.searchParams.get("key") === key || req.headers.get("authorization") === `Bearer ${key}`);
+}
+
+const REP: Record<string, string> = { none: "", daily: "Har kuni", weekly: "Har hafta" };
+const MOODS = ["Ogʻir", "Yomon", "Oʻrtacha", "Yaxshi", "Zoʻr"];
+
+export async function GET(req: Request) {
+  if (!authorized(req)) return NextResponse.json({ ok: false }, { status: 401 });
+  const sent = await sendDueReminders();
+  const weekly = await maybeWeekly();
+  return NextResponse.json({ ok: true, sent, weekly });
+}
+export const POST = GET;
+
+async function sendDueReminders() {
+  // Vaqti kelganlarni atomik tarzda "olamiz": takrorlanadiganlarini keyingi vaqtga suramiz, qolganlarini o'chiramiz
+  const due = await sql<{ id: number; user_id: number; text: string; bolim: string | null; repeat: string; sent_for: string }>`
+    WITH d AS (SELECT id, remind_at AS sent_for FROM reminders WHERE active AND remind_at <= now() ORDER BY remind_at LIMIT 200 FOR UPDATE SKIP LOCKED)
+    UPDATE reminders r SET
+      last_sent_at = now(),
+      active = (r.repeat <> 'none'),
+      remind_at = CASE r.repeat
+        WHEN 'daily' THEN r.remind_at + interval '1 day' * GREATEST(1, CEIL(EXTRACT(EPOCH FROM (now() - r.remind_at)) / 86400.0 + 0.000001))
+        WHEN 'weekly' THEN r.remind_at + interval '7 days' * GREATEST(1, CEIL(EXTRACT(EPOCH FROM (now() - r.remind_at)) / 604800.0 + 0.000001))
+        ELSE r.remind_at END
+    FROM d WHERE r.id = d.id
+    RETURNING r.id, r.user_id, r.text, r.bolim, r.repeat, d.sent_for`;
+  let n = 0;
+  for (const r of due) {
+    const meta = [REP[r.repeat], r.bolim ? "#" + r.bolim : ""].filter(Boolean).join(" · ");
+    try {
+      await tg("sendMessage", {
+        chat_id: r.user_id,
+        parse_mode: "HTML",
+        text: `⏰ <b>Eslatma · ${hm(r.sent_for)}</b>\n${esc(r.text)}${meta ? `\n<i>${esc(meta)}</i>` : ""}`,
+        reply_markup: { inline_keyboard: [[{ text: "✅ Bajarildi", callback_data: `rdone:${r.id}` }, { text: "⏰ 10 daqiqaga", callback_data: `rsnooze:${r.id}` }], [openAppButton()]] },
+      });
+      n++;
+    } catch (e) {
+      console.error("reminder", r.id, e);
+    }
+  }
+  return n;
+}
+
+/** Yakshanba 20:00 dan keyin, haftasiga bir marta xulosa yuboradi */
+async function maybeWeekly() {
+  const t = todayStr();
+  if (weekdayIndex(t) !== 0 || hourNow() < 20) return 0;
+  const claimed = await sql`INSERT INTO app_state (key, value) VALUES (${"weekly:" + t}, 'sent') ON CONFLICT DO NOTHING RETURNING key`;
+  if (!claimed.length) return 0;
+  const from = addDays(t, -6);
+  const users = await sql<{ id: number }>`SELECT id FROM users WHERE weekly_summary`;
+  let n = 0;
+  for (const u of users) {
+    try {
+      const text = await weeklyText(u.id, from, t);
+      if (!text) continue;
+      await tg("sendMessage", { chat_id: u.id, parse_mode: "HTML", text, reply_markup: { inline_keyboard: [[openAppButton()]] } });
+      n++;
+    } catch (e) {
+      console.error("weekly", u.id, e);
+    }
+  }
+  return n;
+}
+
+async function weeklyText(uid: number, from: string, to: string): Promise<string | null> {
+  const [tk, hb, logs, moods, spend, goals] = await Promise.all([
+    sql<{ total: number; done: number }>`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE done)::int AS done FROM tasks WHERE user_id = ${uid} AND due_date BETWEEN ${from} AND ${to}`,
+    sql<{ id: number; name: string }>`SELECT id, name FROM habits WHERE user_id = ${uid} AND NOT archived`,
+    sql<{ habit_id: number; n: number }>`SELECT habit_id, COUNT(*)::int AS n FROM habit_logs WHERE habit_id IN (SELECT id FROM habits WHERE user_id = ${uid}) AND day BETWEEN ${from} AND ${to} GROUP BY habit_id`,
+    sql<{ mood: number; n: number }>`SELECT mood, COUNT(*)::int AS n FROM journal WHERE user_id = ${uid} AND mood IS NOT NULL AND day BETWEEN ${from} AND ${to} GROUP BY mood ORDER BY n DESC, mood DESC LIMIT 1`,
+    sql<{ total: string; top: string | null }>`SELECT COALESCE(SUM(amount),0) AS total, (SELECT bolim FROM transactions WHERE user_id = ${uid} AND kind='out' AND day BETWEEN ${from} AND ${to} AND bolim IS NOT NULL GROUP BY bolim ORDER BY SUM(amount) DESC LIMIT 1) AS top FROM transactions WHERE user_id = ${uid} AND kind='out' AND day BETWEEN ${from} AND ${to}`,
+    sql<{ title: string; pct: number }>`SELECT g.title, COALESCE(ROUND(100.0 * COUNT(s.id) FILTER (WHERE s.done) / NULLIF(COUNT(s.id),0)),0)::int AS pct FROM goals g LEFT JOIN goal_steps s ON s.goal_id = g.id WHERE g.user_id = ${uid} AND NOT g.done GROUP BY g.id ORDER BY g.id LIMIT 3`,
+  ]);
+  const lines: string[] = [];
+  let tip = "";
+  if (tk[0].total) lines.push(`Vazifalar: <b>${tk[0].done} / ${tk[0].total}</b> bajarildi`);
+  if (hb.length) {
+    const cnt = new Map(logs.map((l) => [l.habit_id, l.n]));
+    const pct = Math.round((logs.reduce((a, l) => a + l.n, 0) / (hb.length * 7)) * 100);
+    lines.push(`Odatlar: <b>${pct}%</b>`);
+    const best = [...hb].sort((a, b) => (cnt.get(b.id) ?? 0) - (cnt.get(a.id) ?? 0))[0];
+    if (best && (cnt.get(best.id) ?? 0) > 0) lines.push(`Eng yaxshisi: <b>${esc(best.name)}</b> — ${cnt.get(best.id)}/7 kun`);
+    const worst = [...hb].sort((a, b) => (cnt.get(a.id) ?? 0) - (cnt.get(b.id) ?? 0))[0];
+    const worstN = cnt.get(worst.id) ?? 0;
+    if (worstN < 5) tip = `\n\n💡 Keyingi hafta uchun: <b>${esc(worst.name)}</b> odatini ${worstN}/7 kun bajardingiz — uni kunning aniq vaqtiga bogʻlab koʻring.`;
+  }
+  if (moods[0]) lines.push(`Kayfiyat: koʻproq <b>${MOODS[moods[0].mood - 1]}</b>`);
+  if (Number(spend[0].total)) lines.push(`Chiqim: <b>${som(Number(spend[0].total))} soʻm</b>${spend[0].top ? `, eng koʻpi ${esc(spend[0].top)}ga` : ""}`);
+  goals.forEach((g) => lines.push(`Maqsad: ${esc(g.title)} — <b>${g.pct}%</b>`));
+  if (!lines.length) return null;
+  return `📊 <b>Haftalik xulosa</b> · ${from.slice(8)}.${from.slice(5, 7)} – ${to.slice(8)}.${to.slice(5, 7)}\n\n${lines.join("\n")}${tip}`;
+}
