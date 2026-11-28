@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { sql } from "@/lib/db";
 import { getUserId } from "@/lib/auth";
-import { addDays, greeting, hm, niceDate, relTime, todayStr } from "@/lib/time";
+import { addDays, greeting, hm, niceDate, relTime, som, todayStr } from "@/lib/time";
 import { streak } from "@/lib/queries";
 import { Header, CheckBtn, Chip } from "@/components/ui";
 import Icon, { Face, MOODS } from "@/components/Icon";
@@ -10,6 +10,7 @@ import { toggleTask, toggleHabit, setMood, moveYesterday, addEhsonAction } from 
 import { forecast, listBooks } from "@/lib/books";
 import { leftText, listDates } from "@/lib/dates";
 import { quoteOfDay } from "@/lib/quotes";
+import { yxStats } from "@/lib/yandex";
 import ThemeToggle from "@/components/ThemeToggle";
 import { cookies } from "next/headers";
 
@@ -27,6 +28,7 @@ export default async function Bugun() {
   const [hl] = await sql<{ kg: string | null; sleep: string | null; region: string; pon: boolean }>`SELECT (SELECT kg FROM weights WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS kg, (SELECT hours FROM sleeps WHERE user_id = ${uid} ORDER BY day DESC LIMIT 1) AS sleep, prayer_region AS region, prayer_on AS pon FROM users WHERE id = ${uid}`;
   const [ex] = await sql<{ done: boolean }>`SELECT EXISTS (SELECT 1 FROM ehson WHERE user_id = ${uid} AND day = ${t}) AS done`;
   const qt = quoteOfDay(t);
+  const [yxT, yxM] = await Promise.all([yxStats(uid, t, addDays(t, 1)), yxStats(uid, t.slice(0, 8) + "01", addDays(t, 1))]);
   const themeMode = (await cookies()).get("baxti_theme")?.value ?? "auto";
   const nextDates = (await listDates(uid, t)).filter((d) => d.left >= 0).slice(0, 2);
   const book = (await listBooks(uid)).find((b) => b.status === "reading");
@@ -170,6 +172,15 @@ export default async function Bugun() {
             <span style={{ fontWeight: 800, color: d.left <= 7 ? "#FDE68A" : undefined }}>{leftText(d.left)}</span>
           </div>
         ))}
+      </Link>
+
+      <Link href="/yandex" className="glass card row" style={{ padding: "12px 14px", borderRadius: 20, gap: 12 }}>
+        <span style={{ fontSize: 24 }}>🚕</span>
+        <span style={{ flex: 1 }}>
+          <span className="sub" style={{ display: "block" }}>Yandex Pro</span>
+          <span style={{ fontWeight: 800 }}>Bugun {som(yxT.income)}</span>
+        </span>
+        <span style={{ textAlign: "right" }}><span className="small mu" style={{ display: "block" }}>Shu oy sof</span><b>{som(yxM.net)}</b></span>
       </Link>
 
       <div className="grid2">

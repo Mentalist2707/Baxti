@@ -5,6 +5,7 @@ import { appUrl, esc, openAppButton, tg } from "@/lib/telegram";
 import { addWords, DAILY_N, parseWordLines, stockLeft } from "@/lib/rus";
 import { addTxRow, dayTotal, parseExpense } from "@/lib/money";
 import { addEhson, ehsonDone, ehsonStats, parseEhson } from "@/lib/ehson";
+import { addYx, parseYandex, yxStats } from "@/lib/yandex";
 import { listBooks, forecast, parseReading, setPage } from "@/lib/books";
 import { niceDate, todayStr } from "@/lib/time";
 import { bmi, bmiLabel, parseHealth, saveHeight, saveSleep, saveWeight } from "@/lib/health";
@@ -43,6 +44,22 @@ async function onMessage(m: { chat: { id: number }; from: { id: number; first_na
   }
   if (text.startsWith("/")) {
     await tg("sendMessage", { chat_id: m.chat.id, text: "Buyruq: /start", reply_markup: { inline_keyboard: [[openAppButton()]] } });
+    return;
+  }
+  const yx = parseYandex(text);
+  if (yx) {
+    const yid = await addYx(m.from.id, yx);
+    const t = todayStr();
+    const [d, mo] = await Promise.all([yxStats(m.from.id, t, "9999-12-31"), yxStats(m.from.id, t.slice(0, 8) + "01", "9999-12-31")]);
+    const f = (n: number) => n.toLocaleString("ru-RU").replace(/\u00a0|,/g, " ");
+    const head = yx.kind === "in"
+      ? `🚕 Yandex Pro: +${f(yx.amount)} soʻm${yx.orders ? ` · ${yx.orders} buyurtma` : ""}${yx.hours ? ` · ${yx.hours} soat` : ""}`
+      : `⛽ Taksi xarajati (${yx.cat}): −${f(yx.amount)} soʻm`;
+    await tg("sendMessage", {
+      chat_id: m.chat.id,
+      text: `${head}\n\nBugun: ${f(d.income)} daromad${d.exp ? `, ${f(d.exp)} xarajat → sof ${f(d.net)}` : ""}\nShu oy sof: ${f(mo.net)} soʻm`,
+      reply_markup: { inline_keyboard: [[{ text: "↩ Bekor qilish", callback_data: `yxdel:${yid}` }, { text: "📊 Hisobot", web_app: { url: appUrl() + "/yandex" } }]] },
+    });
     return;
   }
   const eh = parseEhson(text);
@@ -132,6 +149,10 @@ async function onCallback(q: NonNullable<Update["callback_query"]>) {
   } else if (kind === "sleep") {
     await saveSleep(uid, id);
     answer = `😴 ${id} soat — saqlandi`;
+  } else if (kind === "yxdel") {
+    const { deleteYx } = await import("@/lib/yandex");
+    await deleteYx(uid, String(id));
+    answer = "Bekor qilindi ↩";
   } else if (kind === "ehson") {
     if (!(await ehsonDone(uid))) await addEhson(uid, 0, null);
     answer = "🤲 Ehson qayd etildi. Alloh qabul qilsin!";

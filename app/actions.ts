@@ -449,3 +449,30 @@ export async function toggleDateRemind(fd: FormData) {
   await sql`UPDATE important_dates SET remind = NOT remind WHERE id = ${id(fd)} AND user_id = ${uid}`;
   revalidatePath("/", "layout");
 }
+
+/* ---------- Yandex Pro ---------- */
+export async function addYxIncome(fd: FormData) {
+  const uid = await requireUser();
+  const { addYx } = await import("@/lib/yandex");
+  const { parseAmount } = await import("@/lib/money");
+  const amount = parseAmount(s(fd, "amount")) ?? 0;
+  if (amount <= 0) return;
+  const n = (k: string) => (s(fd, k) ? Number(s(fd, k).replace(",", ".")) || null : null);
+  await addYx(uid, { kind: "in", amount, orders: n("orders"), hours: n("hours"), km: n("km") }, opt(fd, "day") ?? todayStr());
+  revalidatePath("/", "layout");
+}
+export async function addYxExpense(fd: FormData) {
+  const uid = await requireUser();
+  const { addYx } = await import("@/lib/yandex");
+  const { parseAmount } = await import("@/lib/money");
+  const amount = parseAmount(s(fd, "amount")) ?? 0;
+  if (amount <= 0) return;
+  await addYx(uid, { kind: "out", amount, cat: s(fd, "cat") || "Boshqa", note: opt(fd, "note") }, opt(fd, "day") ?? todayStr());
+  revalidatePath("/", "layout");
+}
+export async function deleteYxAction(fd: FormData) {
+  const uid = await requireUser();
+  const { deleteYx } = await import("@/lib/yandex");
+  await deleteYx(uid, s(fd, "id"));
+  revalidatePath("/", "layout");
+}

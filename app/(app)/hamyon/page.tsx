@@ -48,6 +48,8 @@ export default async function Hamyon({ searchParams }: { searchParams: Promise<{
         </div>
       } />
 
+      <Link href="/yandex" className="glass card row" style={{ padding: "12px 16px", borderRadius: 20 }}><span style={{ fontSize: 22 }}>🚕</span><span style={{ fontWeight: 700, flex: 1 }}>Yandex Pro</span><span className="sub">daromad va hisobot →</span></Link>
+
       <section className="white" style={{ borderRadius: 26, padding: 18 }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: "var(--ink-mu)" }}>Oy qoldigʻi</div>
         <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: -1, marginTop: 2 }}>{som(inn - out)} <span style={{ fontSize: 16, color: "var(--ink-mu)" }}>soʻm</span></div>

@@ -105,5 +105,114 @@
   ],
   "c": 0,
   "u": false
+ },
+ {
+  "n": 110,
+  "q": "Dastlabki tibbiy ko'rik natijalariga ko'ra dezinfektor lavozimiga joylashayotgan shaxsda tez-tez qaytalanib turuvchi surunkali gepatit aniqlanadi. U pestitsidlar ta'siridagi ishga yaroqlimi?",
+  "o": [
+   "yaroqli",
+   "davolangandan so'ng yaroqli",
+   "dinamik nazorat ostida ishlashi mumkin",
+   "yaroqsiz"
+  ],
+  "c": 3,
+  "u": false
+ },
+ {
+  "n": 111,
+  "q": "Xrom ta'sirida hazm qilish a'zolarida kuzatilmaydigan klinik shaklini ko'rsating:",
+  "o": [
+   "surunkali xoletsistit",
+   "qizilo'ngach va me'da raki",
+   "surunkali gastrit",
+   "yara kasalligi"
+  ],
+  "c": 0,
+  "u": true
+ },
+ {
+  "n": 112,
+  "q": "Qaysi guruhdagi pestitsidlar yuqori kumulyativ xususiyatga ega?",
+  "o": [
+   "piretroidlar",
+   "karbonatlar",
+   "xlororganik pestitsidlar",
+   "fosfororganik pestitsidlar"
+  ],
+  "c": 2,
+  "u": false
+ },
+ {
+  "n": 113,
+  "q": "Pnevmokoniozlarni tasniflash prinsipi qanday?",
+  "o": [
+   "etiologik",
+   "rentgenologik",
+   "patomorfologik",
+   "klinik"
+  ],
+  "c": 0,
+  "u": false
+ },
+ {
+  "n": 114,
+  "q": "Qo'rg'oshindan surunkali zaharlanishning yengil darajasida kuzatiladigan o'zgarishlarni ko'rsating:",
+  "o": [
+   "siydikda koproporfirin va delta-aminolevulin kislotasi miqdorining oshishi",
+   "retikulotsitoz va bazofil donachali eritrotsitlarning oshishi",
+   "ko'rsatilganlarning barchasi",
+   "asab tizimidagi o'zgarishlar (asteno-vegetativ sindrom, polinevropatiyaning yengil belgilari)"
+  ],
+  "c": 2,
+  "u": false
+ },
+ {
+  "n": 115,
+  "q": "Kasbiy dermatozlarning rivojlanishiga sabab bo'luvchi kasbiy zararli omillarni ko'rsating:",
+  "o": [
+   "kimyoviy, fizik va infeksion omillar",
+   "ishlab chiqarish changi, fizik omillar, zamburug'lar",
+   "kimyoviy, fizik omillar, ishlab chiqarish changi",
+   "ruhiy-emotsional, infeksion omillar"
+  ],
+  "c": 0,
+  "u": false
+ },
+ {
+  "n": 116,
+  "q": "Qaysi kasallik asbestozning asoratlariga kirmaydi?",
+  "o": [
+   "kandidamikoz",
+   "tuberkulyoz",
+   "surunkali bronxit",
+   "o'pka raki"
+  ],
+  "c": 0,
+  "u": false
+ },
+ {
+  "n": 117,
+  "q": "Pestitsidlardan surunkali zaharlanishni davolashda qaysi guruhdagi dorilar tavsiya etilmaydi?",
+  "o": [
+   "neyroleptiklar",
+   "trankvilizatorlar",
+   "vitaminlar",
+   "gepatoprotektorlar"
+  ],
+  "c": 0,
+  "u": false
+ },
+ {
+  "n": 118,
+  "q": "O'tkir issiq urishi o'rta og'ir darajasining asosiy klinik belgilariga kirmaydigan o'zgarishni ko'rsating:",
+  "o": [
+   "teri qoplamlarining giperemiyasi",
+   "qisqa muddatga hushdan ketish",
+   "gipertermiya",
+   "ko'p terlash"
+  ],
+  "c": -1,
+  "u": true,
+  "w": 3
  }
 ]

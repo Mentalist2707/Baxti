@@ -7,6 +7,7 @@ import { NAMES, prayerTimes } from "@/lib/prayer";
 import { dayTotal, monthCats } from "@/lib/money";
 import { listDates } from "@/lib/dates";
 import { quoteOfDay } from "@/lib/quotes";
+import { yxStats } from "@/lib/yandex";
 import { EHSON_HOURS, ehsonDone, ehsonStats } from "@/lib/ehson";
 import { addDays, hm, hourNow, som, todayStr, weekdayIndex } from "@/lib/time";
 
@@ -31,12 +32,13 @@ export async function GET(req: Request) {
   const pul = await moneyNotices().catch((e) => { console.error("pul", e); return 0; });
   const namoz = await prayerNotices().catch((e) => { console.error("namoz", e); return 0; });
   const rus = await rusNotices().catch((e) => { console.error("rus", e); return 0; });
+  const yandex = await yandexNotices().catch((e) => { console.error("yandex", e); return 0; });
   const iqtibos = await quoteNotices().catch((e) => { console.error("iqtibos", e); return 0; });
   const sana = await dateNotices().catch((e) => { console.error("sana", e); return 0; });
   const ehson = await ehsonNotices().catch((e) => { console.error("ehson", e); return 0; });
   await sql`INSERT INTO app_state (key, value) VALUES ('last_tick', ${new Date().toISOString() + " sent=" + sent})
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`;
-  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson, sana, iqtibos });
+  return NextResponse.json({ ok: true, sent, weekly, rus, zikr, health, namoz, pul, ehson, sana, iqtibos, yandex });
 }
 export const POST = GET;
 
@@ -417,6 +419,30 @@ async function quoteNotices() {
       parse_mode: "HTML",
       text: `☀️ <b>Xayrli tong!</b>\n\n✨ <i>“${esc(q.t)}”</i>${q.a ? `\n— ${esc(q.a)}` : ""}\n\nBugun ham oldinga! 💪`,
       reply_markup: { inline_keyboard: [[openAppButton("Kunni boshlash")]] },
+    }).catch(() => {});
+    n++;
+  }
+  return n;
+}
+
+/** Yandex Pro: oy boshida (1-kuni 09:50) oylik hisobot */
+async function yandexNotices() {
+  const t = todayStr();
+  const nm = toMin(hm(new Date()));
+  if (!t.endsWith("-01") || nm < toMin("09:50") || nm > toMin("10:20")) return 0;
+  const users = await sql<{ id: string }>`SELECT DISTINCT user_id::text AS id FROM yx_entries`;
+  let n = 0;
+  for (const u of users) {
+    const [c0, c1] = monthBounds(t, 1), [p0, p1] = monthBounds(t, 2);
+    const cur = await yxStats(u.id, c0, c1), prev = await yxStats(u.id, p0, p1);
+    if (!cur.income && !cur.exp) continue;
+    if (!(await claim(`yxm:${u.id}:${t}`))) continue;
+    const ch = prev.net ? Math.round(((cur.net - prev.net) / Math.abs(prev.net)) * 100) : null;
+    await tg("sendMessage", {
+      chat_id: u.id,
+      parse_mode: "HTML",
+      text: `🚕 <b>Yandex Pro — oylik hisobot</b>\n\nDaromad: <b>${som(cur.income)}</b>\nXarajat: <b>${som(cur.exp)}</b>\nSof foyda: <b>${som(cur.net)} soʻm</b>${ch != null ? ` (${ch >= 0 ? "▲" : "▼"}${Math.abs(ch)}%)` : ""}\n\nIsh kunlari: ${cur.days}${cur.days ? ` · kuniga ≈ ${som(Math.round(cur.income / cur.days))}` : ""}${cur.orders ? `\nBuyurtmalar: ${cur.orders}` : ""}${cur.hours ? `\n1 soatga ≈ ${som(Math.round(cur.income / cur.hours))}` : ""}`,
+      reply_markup: { inline_keyboard: [[{ text: "📊 Batafsil", web_app: { url: appUrl() + "/yandex" } }]] },
     }).catch(() => {});
     n++;
   }
